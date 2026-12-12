@@ -18,6 +18,9 @@
 .catalog-card p { margin:0; font-size:.85rem; color:var(--muted); }
 .catalog-card a { align-self:flex-start; margin-block-start:auto; color:var(--brand-pressed); font-weight:750; padding:.5rem 0; }
 .catalog-card .catalog-price { color:var(--ink); font-size:1.04rem; font-weight:800; }
+.catalog-photo { aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; border-radius:12px; background:#fff; border:1px solid var(--line); overflow:hidden; }
+.catalog-photo img { max-inline-size:100%; max-block-size:100%; inline-size:auto; block-size:auto; object-fit:contain; }
+.catalog-card .catalog-approx { font-size:.75rem; margin-block-start:-.45rem; }
 .catalog-more { margin-block-start:.8rem; }
 .catalog-form[hidden],.catalog-results[hidden],.catalog-more[hidden] { display:none !important; }
 @media(min-width:700px){.catalog-form { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); align-items:end; }.catalog-form .catalog-button { grid-column:1/-1; }}
