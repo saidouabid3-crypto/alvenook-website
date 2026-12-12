@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://alvenook.com/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/en/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/fr/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/ar/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/privacidad/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/privacidad/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/confidentialite/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/privacidad/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/en/privacy/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/privacidad/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/confidentialite/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/privacidad/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/fr/confidentialite/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/privacidad/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/confidentialite/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/privacidad/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/ar/privacy/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/privacidad/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/confidentialite/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/privacidad/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/terminos/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/terminos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/terms/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/conditions/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/terms/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/terminos/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/en/terms/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/terminos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/terms/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/conditions/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/terms/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/terminos/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/fr/conditions/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/terminos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/terms/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/conditions/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/terms/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/terminos/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/ar/terms/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/terminos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/terms/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/conditions/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/terms/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/terminos/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/afiliados/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/afiliados/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/affiliates/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/affiliation/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/affiliates/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/afiliados/"/>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/en/affiliates/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/afiliados/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/affiliates/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/affiliation/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/affiliates/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/afiliados/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/fr/affiliation/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/afiliados/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/affiliates/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/affiliation/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/affiliates/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/afiliados/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/ar/affiliates/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/afiliados/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/affiliates/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/affiliation/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/affiliates/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/afiliados/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/eliminar-cuenta/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/eliminar-cuenta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/delete-account/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/supprimer-compte/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/delete-account/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/eliminar-cuenta/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/en/delete-account/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/eliminar-cuenta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/delete-account/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/supprimer-compte/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/delete-account/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/eliminar-cuenta/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/fr/supprimer-compte/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/eliminar-cuenta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/delete-account/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/supprimer-compte/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/delete-account/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/eliminar-cuenta/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/ar/delete-account/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://alvenook.com/eliminar-cuenta/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://alvenook.com/en/delete-account/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://alvenook.com/fr/supprimer-compte/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://alvenook.com/ar/delete-account/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://alvenook.com/eliminar-cuenta/"/>
+    <lastmod>2026-12-05</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/sobre-nosotros/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/contacto/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/guias/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/guias/saber-si-una-oferta-es-descuento/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/guias/como-usar-el-historial-de-precios/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/guias/black-friday-y-rebajas-en-espana/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/guias/comprar-electronica-online-en-espana/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/guias/devoluciones-y-garantia-en-espana/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/guias/elegir-portatil-para-estudiantes/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/guias/elegir-zapatillas-de-running/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/guias/elegir-robot-aspirador/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/guias/ahorrar-en-la-compra-online/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://alvenook.com/guias/como-funcionan-las-alertas-de-precio/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.7</priority>
+  </url>
+</urlset>

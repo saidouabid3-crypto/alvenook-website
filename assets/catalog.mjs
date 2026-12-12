@@ -1,0 +1,273 @@
+const API = 'https://ofertix-api.onrender.com/products';
+export const currencies = Object.freeze({es:'EUR', us:'USD'});
+const copy = {
+ es:['Cargando el catálogo…','No se pudo cargar el catálogo. Vuelve a pulsar Buscar.','No hay coincidencias en este mercado. Prueba otra marca o producto.','Ver en la tienda','Precio y stock: confirma en la tienda','Ver más','resultados','El stock y el precio final se confirman en la tienda.'],
+ en:['Loading the catalog…','The catalog could not be loaded. Select Search to try again.','No matches in this market. Try another brand or product.','View at retailer','Check price and stock at retailer','Show more','results','Confirm stock and final price at the retailer.'],
+ fr:['Chargement du catalogue…','Le catalogue est indisponible. Relancez la recherche.','Aucun résultat sur ce marché. Essayez une autre marque ou un autre produit.','Voir chez le marchand','Vérifiez le prix et le stock chez le marchand','Afficher plus','résultats','Vérifiez le stock et le prix final chez le marchand.'],
+ ar:['جارٍ تحميل الكتالوغ…','تعذّر تحميل الكتالوغ. اضغط على بحث للمحاولة مرة أخرى.','لا توجد نتائج في هذا السوق. جرّب منتجاً أو علامة أخرى.','عرض في المتجر','تأكّد من السعر والتوفّر لدى المتجر','عرض المزيد','نتيجة','تأكّد من التوفّر والسعر النهائي لدى المتجر.']
+};
+export function cleanLink(s) {
+  try {
+    const u = new URL(s);
+    if(u.protocol === 'https:' && !u.username && !u.password && !u.port &&
+       /^(?:[a-z][a-z0-9-]*\.)+[a-z]{2,}$/i.test(u.hostname) &&
+       !/\.(?:localhost|local|internal|onion|test)$/i.test(u.hostname)) return u.href;
+  } catch {}
+  return null;
+}
+export function normalize(s) {
+  return String(s ?? '').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+}
+const categoryWords = {
+  electronics:/^(phones|electronics|computers|audio|gaming|wearables|fotografia|cameras)/,
+  home:/^(home|garden|kitchen|furniture|appliances|tools|hogar)/,
+  sports:/^(sports|outdoor|fitness|deportes)/,
+  beauty:/^(beauty|salud|personal care)/,
+  fashion:/^(fashion|clothing|shoes|moda)/
+};
+export function catalogKind(raw) {
+  const value=normalize(raw);
+  return Object.keys(categoryWords).find(key=>categoryWords[key].test(value))||'other';
+}
+export function filterCatalog(rows, category, store, order, language) {
+  const filtered=rows.filter(row=>(!category || (row.category||'other')===category) &&
+    (!store || row.store===store));
+  return order==='name' ? filtered.sort((a,b)=>a.name.localeCompare(b.name,language,{sensitivity:'base'})) : filtered;
+}
+const catalogCategoryCopy = {
+  es:{electronics:'Tecnología',home:'Hogar',sports:'Deporte',beauty:'Belleza',fashion:'Moda',other:'Otros'},
+  en:{electronics:'Technology',home:'Home',sports:'Sports',beauty:'Beauty',fashion:'Fashion',other:'Other'},
+  fr:{electronics:'Technologie',home:'Maison',sports:'Sport',beauty:'Beauté',fashion:'Mode',other:'Autres'},
+  ar:{electronics:'التقنية',home:'المنزل',sports:'الرياضة',beauty:'الجمال',fashion:'الأزياء',other:'أخرى'}
+};
+const catalogArtPaths={
+  electronics:'M7 4h10v16H7z M11 17h2',
+  home:'M3 11l9-7 9 7 M6 10v10h12V10 M10 20v-6h4v6',
+  sports:'M4 13h16 M4 10v6 M7 8v10 M17 8v10 M20 10v6',
+  beauty:'M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z',
+  fashion:'M8 5L4 7l2 5 2-1v8h8v-8l2 1 2-5-4-2a4 4 0 0 1-8 0z',
+  other:'M4 7l8-4 8 4v10l-8 4-8-4z M4 7l8 4 8-4 M12 11v10'
+};
+export function selectOffers(products, market, query) {
+  const c = currencies[market];
+  if (!c || !Array.isArray(products)) return [];
+  const terms = normalize(query).split(' ').filter(Boolean);
+  const seen = new Set();
+  return products.flatMap(p => {
+    if (!p || (p.countryCode !== market && !(p.countryCode === 'global' &&
+         p.isExplicitlyGlobal === true && Array.isArray(p.shipsTo) && p.shipsTo.includes(market))) ||
+        p.currency !== c || p.normalizedCurrency !== c ||
+        !Array.isArray(p.availableCountries) || !p.availableCountries.includes(market) ||
+        p.publicVisible !== true || p.visibleToUsers !== true || p.admissionStatus !== 'approved' ||
+        p.status !== 'active' || p.isExpired !== false || p.pickupOnly === true ||
+        p.pricePeriod || p.priceType || /^(revel|mulerun|martinic audio)$/i.test(p.store) ||
+        !p.name || !p.store || typeof p.name !== 'string' || typeof p.store !== 'string') return [];
+    const key = normalize(p.name + ' ' + p.store);
+    if (!terms.every(s => normalize(p.name + ' ' + (p.brand || '') + ' ' + p.store).split(' ').some(word => word.startsWith(s))) ||
+        seen.has(key)) return [];
+    const link = cleanLink(p.affiliateUrl);
+    if (!link) return [];
+    seen.add(key);
+    // App/catalog estimates, including last-import timestamps, are not verified retail prices.
+    const category=catalogKind(p.normalizedCategory||p.categoryGroup);
+    return [{name:p.name,store:p.store,link,...(category==='other'?{}:{category})}];
+  });
+}
+async function loadPage(market, page, signal, request) {
+  const req = new URL(API);
+  req.search = new URLSearchParams({country:market,page:String(page),limit:'40'});
+  const response = await request(req,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
+  if (!response.ok) throw new Error('catalog unavailable');
+  const json=await response.json(); const p=json?.data;
+  if (json?.success !== true || p?.country !== market || p?.currency !== currencies[market] ||
+      p?.page !== page || !Array.isArray(p?.products)) throw new Error('bad catalog');
+  return p;
+}
+export async function loadMarket(market, signal, onFirstPage=()=>{}, request=fetch) {
+  const first=await loadPage(market,1,signal,request);
+  onFirstPage(first.products);
+  if(first.hasMore !== true || first.products.length === 0) return {products:first.products,partial:false};
+  const rest=await Promise.allSettled([2,3,4,5].map(page=>loadPage(market,page,signal,request)));
+  const products=[...first.products];
+  let partial=false;
+  for(const entry of rest) {
+    if(entry.status==='rejected') {partial=true;continue;}
+    const {value}=entry;
+    products.push(...value.products);
+    if(value.hasMore !== true || value.products.length===0) break;
+  }
+  return {products,partial};
+}
+const partialCopy={
+  es:'Algunos resultados no se pudieron cargar. Vuelve a buscar para completar el catálogo.',
+  en:'Some results could not load. Search again to complete the catalog.',
+  fr:'Certains résultats sont indisponibles. Relancez la recherche pour compléter le catalogue.',
+  ar:'تعذّر تحميل بعض النتائج. أعد البحث لتحميل باقي الكتالوغ.'
+};
+const snapshotCopy={
+  es:['Vista previa del catálogo, actualizada','Confirmando el catálogo en directo…','No se pudo actualizar. Puedes volver a buscar.'],
+  en:['Catalog preview, updated','Checking the live catalog…','Could not refresh. Search again to retry.'],
+  fr:['Aperçu du catalogue, actualisé','Vérification du catalogue en direct…','Actualisation indisponible. Relancez la recherche.'],
+  ar:['معاينة الكتالوغ، آخر تحديث','جارٍ فحص الكتالوغ المباشر…','تعذّر التحديث. أعد البحث للمحاولة مجدداً.']
+};
+export function readSnapshot(data, market, query, now=Date.now()) {
+  if (!Object.hasOwn(currencies,market) || data?.schema!==1 || data.market!==market ||
+      data.currency!==currencies[market] || !Array.isArray(data.listings) || data.listings.length>40) return null;
+  const stamp=Date.parse(data.capturedAt);
+  if (!Number.isFinite(stamp) || stamp>now || now-stamp>6*60*60*1000) return null;
+  const terms=normalize(query).split(' ').filter(Boolean);
+  const rows=data.listings.flatMap(x=>{
+    if (typeof x?.name!=='string' || typeof x?.store!=='string' ||
+        x.name.length>280 || x.store.length>100) return [];
+    const words=normalize(x.name+' '+x.store).split(' ');
+    const link=cleanLink(x.link);
+    if (!link || !terms.every(t=>words.some(w=>w.startsWith(t)))) return [];
+    const category=Object.hasOwn(catalogArtPaths,x.category)?x.category:'other';
+    return [{name:x.name,store:x.store,link,...(category==='other'?{}:{category})}];
+  });
+  return {stamp,rows};
+}
+async function loadSnapshot(market, query, signal) {
+  if(!Object.hasOwn(currencies,market)) return null;
+  const url = new URL('./catalog-snapshot/'+market+'.json',import.meta.url);
+  const response = await fetch(url,{signal,credentials:'omit'});
+  return response.ok ? readSnapshot(await response.json(),market,query) : null;
+}
+function mount() {
+  const form=document.querySelector('[data-catalog-form]');
+  if (!form) return;
+  const section=document.querySelector('#catalog-results'), status=document.querySelector('[data-catalog-status]');
+  const list=document.querySelector('[data-catalog-results]'), more=document.querySelector('[data-catalog-more]');
+  const market=form.elements.market, input=form.elements.q;
+  const filters=section.querySelector('[data-catalog-tools]'), category=section.querySelector('[data-category]');
+  const retailer=section.querySelector('[data-store]'), order=section.querySelector('[data-order]');
+  const language=document.documentElement.lang;
+  const t=copy[language]||copy.es, partialText=partialCopy[language]||partialCopy.es;
+  const previewT=snapshotCopy[language]||snapshotCopy.es;
+  const categoryLabels=catalogCategoryCopy[language]||catalogCategoryCopy.es;
+  const clock=new Intl.DateTimeFormat(language,{dateStyle:'short',timeStyle:'short'});
+  const params = new URLSearchParams(location.search);
+  if (Object.hasOwn(currencies,params.get('market'))) market.value=params.get('market');
+  input.value=(params.get('q')||'').slice(0,100);
+  let pending, sequence=0, shown=0, rows=[], sourceRows=[], notice='';
+  const activeFilters=()=>Boolean(category?.value || retailer?.value || order?.value);
+  const el=(tag,txt,className)=>{const n=document.createElement(tag);n.textContent=txt;if(className)n.className=className;return n;};
+  function chooseRows() { rows=filterCatalog(sourceRows,category?.value,retailer?.value,order?.value,language); }
+  function fillFacet(node, choices) {
+    if(!node) return;
+    const value=node.value;
+    if(value && !choices.some(pair=>pair[0]===value)) choices.push([value,node.selectedOptions[0]?.textContent||value]);
+    node.replaceChildren(node.options[0],...choices.map(([key,label])=>new Option(label,key)));
+    node.value=value;
+  }
+  function setSource(next) {
+    sourceRows=next;
+    const stores=[...new Set(next.map(row=>row.store))].sort((a,b)=>a.localeCompare(b,language));
+    const kinds=[...new Set(next.map(row=>row.category||'other'))].sort((a,b)=>categoryLabels[a].localeCompare(categoryLabels[b],language));
+    fillFacet(category,kinds.map(k=>[k,categoryLabels[k]]));
+    fillFacet(retailer,stores.map(k=>[k,k]));
+    if(filters) filters.hidden=!sourceRows.length;
+    chooseRows();
+  }
+  function setNotice(next) {
+    notice=next;
+    status.textContent=activeFilters() && (category?.value || retailer?.value) ?
+      (rows.length+' '+t[6]+' · '+currencies[market.value]+'. '+notice) : notice;
+  }
+  function displayArt(kind) {
+    const decor=el('div','','catalog-art'); decor.dataset.kind=kind; decor.setAttribute('aria-hidden','true');
+    const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg'), path=document.createElementNS(ns,'path');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.45');
+    svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');path.setAttribute('d',catalogArtPaths[kind]);svg.append(path);
+    decor.append(el('span',categoryLabels[kind]),svg);return decor;
+  }
+  const caches=new Map();
+  more.textContent=t[5];
+  function render(limit=12) {
+    if (!Number.isInteger(limit)) limit=12;
+    const next=rows.slice(shown,shown+limit);
+    for(const row of next) {
+      const card=el('li','','catalog-card');
+      const name=el('h3',row.name); name.dir='auto';
+      const store=el('p',row.store,'catalog-store'); store.dir='auto';
+      const link=el('a',t[3]);link.href=row.link;link.target='_blank';link.rel='sponsored nofollow noopener noreferrer';link.setAttribute('aria-label',t[3]+' · '+row.name);
+      card.append(displayArt(row.category||'other'),store,name,el('p',t[4],'catalog-note'),link);list.append(card);
+    }
+    shown+=next.length;more.hidden=shown>=rows.length;
+  }
+  async function search(scroll) {
+    const id=++sequence, selected=market.value, q=input.value.trim();
+    pending?.abort();
+    pending=new AbortController();
+    const current=pending;
+    const timeout=setTimeout(()=>current.abort(),18000);
+    section.hidden=false;section.setAttribute('aria-busy','true');more.hidden=true;
+    if(category) category.value='';
+    if(retailer) retailer.value='';
+    list.replaceChildren();shown=0;setSource([]);setNotice(t[0]);
+    if(scroll) {
+      const currentURL=new URL(location.href);
+      currentURL.searchParams.set('market',selected);
+      if(q) currentURL.searchParams.set('q',q);else currentURL.searchParams.delete('q');
+      currentURL.hash='catalog-results';
+      history.replaceState(null,'',currentURL);
+    }
+    if(scroll) section.scrollIntoView({block:'start'});
+    let gotLive=false, previewLabel='';
+    const showPreview=loadSnapshot(selected,q,current.signal).then(preview=>{
+      if(id!==sequence || gotLive || !preview?.rows.length) return;
+      setSource(preview.rows);
+      previewLabel=previewT[0]+' '+clock.format(preview.stamp)+' · '+currencies[selected]+'. ';
+      setNotice(previewLabel+previewT[1]);
+      section.setAttribute('aria-busy','false');
+      render();
+    }).catch(()=>{});
+    try {
+      let entry=caches.get(selected);
+      if(!entry || Date.now()-entry.time>120000) {
+        const result=await loadMarket(selected,current.signal,products=>{
+          if(id!==sequence) return;
+          gotLive=true;
+          if(previewLabel) {
+            list.replaceChildren(); shown=0; previewLabel='';
+          }
+          if(activeFilters()) {list.replaceChildren();shown=0;}
+          setSource(selectOffers(products,selected,q));
+          render();
+          if (rows.length) {
+            section.setAttribute('aria-busy','false');
+            setNotice(sourceRows.length+' '+t[6]+' · '+currencies[selected]+'. '+t[0]);
+          }
+        });
+        entry={...result,time:Date.now()};
+        if(!entry.partial && id===sequence) caches.set(selected,entry);
+      }
+      if(id!==sequence) return;
+      gotLive=true;
+      if(activeFilters()) {list.replaceChildren();shown=0;}
+      setSource(selectOffers(entry.products,selected,q));
+      const fullText=sourceRows.length+' '+t[6]+' · '+currencies[selected]+'. '+t[7];
+      setNotice(sourceRows.length ? (entry.partial ? fullText+' '+partialText : fullText) : (entry.partial ? partialText : t[2]));
+      render(Math.max(0,12-shown));
+    } catch {
+      await showPreview;
+      if(id===sequence) setNotice(previewLabel ? previewLabel+previewT[2] : t[1]);
+    }
+    finally { clearTimeout(timeout);if(id===sequence)section.setAttribute('aria-busy','false'); }
+  }
+  form.addEventListener('submit',e=>{e.preventDefault();search(true);});
+  market.addEventListener('change',()=>{
+    const currentURL=new URL(location.href);
+    currentURL.searchParams.set('market',market.value);
+    const q=input.value.trim();if(q) currentURL.searchParams.set('q',q);else currentURL.searchParams.delete('q');
+    history.replaceState(null,'',currentURL);
+    search(false);
+  });
+  for(const filter of [category,retailer,order]) filter?.addEventListener('change',()=>{
+    list.replaceChildren();shown=0;chooseRows();setNotice(notice);render();
+  });
+  more.addEventListener('click',render);
+  form.hidden=false;
+  search(false);
+}
+if (typeof document !== 'undefined') mount();
