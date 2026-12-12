@@ -15,6 +15,23 @@ export function cleanLink(s) {
   } catch {}
   return null;
 }
+export function cleanImage(value) {
+  return typeof value==='string' && value.length<=600 ? cleanLink(value.trim()) : null;
+}
+// Catalog price as published by the retailer feed (major units, market currency). Never converted or invented.
+export function catalogPrice(p) {
+  const n=p?.newPrice;
+  if (typeof n!=='number' || !Number.isFinite(n) || n<=0 || n>=1000000 ||
+      (p.priceScale!==undefined && p.priceScale!=='major')) return null;
+  return n;
+}
+export function cleanPrice(n) {
+  return typeof n==='number' && Number.isFinite(n) && n>0 && n<1000000 ? n : null;
+}
+export function formatPrice(n, currency, language) {
+  try { return new Intl.NumberFormat(language==='ar'?'ar-u-nu-latn':language,{style:'currency',currency,currencyDisplay:'narrowSymbol'}).format(n); }
+  catch { return n.toFixed(2)+' '+currency; }
+}
 export function normalize(s) {
   return String(s ?? '').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 }
@@ -34,6 +51,7 @@ export function filterCatalog(rows, category, store, order, language) {
     (!store || row.store===store));
   return order==='name' ? filtered.sort((a,b)=>a.name.localeCompare(b.name,language,{sensitivity:'base'})) : filtered;
 }
+const approxCopy={es:'Precio aprox.',en:'Approx. price',fr:'Prix approx.',ar:'سعر تقريبي'};
 const catalogCategoryCopy = {
   es:{electronics:'Tecnología',home:'Hogar',sports:'Deporte',beauty:'Belleza',fashion:'Moda',other:'Otros'},
   en:{electronics:'Technology',home:'Home',sports:'Sports',beauty:'Beauty',fashion:'Fashion',other:'Other'},
@@ -61,6 +79,7 @@ export function selectOffers(products, market, query) {
         p.publicVisible !== true || p.visibleToUsers !== true || p.admissionStatus !== 'approved' ||
         p.status !== 'active' || p.isExpired !== false || p.pickupOnly === true ||
         p.pricePeriod || p.priceType || /^(revel|mulerun|martinic audio)$/i.test(p.store) ||
+        /^(?:shipping|product|package|order|delivery) (?:protection|insurance)\b/i.test(String(p.name).trim()) ||
         !p.name || !p.store || typeof p.name !== 'string' || typeof p.store !== 'string') return [];
     const key = normalize(p.name + ' ' + p.store);
     if (!terms.every(s => normalize(p.name + ' ' + (p.brand || '') + ' ' + p.store).split(' ').some(word => word.startsWith(s))) ||
@@ -68,9 +87,12 @@ export function selectOffers(products, market, query) {
     const link = cleanLink(p.affiliateUrl);
     if (!link) return [];
     seen.add(key);
-    // App/catalog estimates, including last-import timestamps, are not verified retail prices.
+    // Prices are the retailer-feed price; unless the API marks them live they are shown as approximate.
     const category=catalogKind(p.normalizedCategory||p.categoryGroup);
-    return [{name:p.name,store:p.store,link,...(category==='other'?{}:{category})}];
+    const image=[p.image,p.mainImage,...(Array.isArray(p.images)?p.images:[])].map(cleanImage).find(Boolean);
+    const price=catalogPrice(p);
+    return [{name:p.name,store:p.store,link,...(category==='other'?{}:{category}),
+      ...(image?{image}:{}),...(price?{price,...(p.priceAccuracy==='live'?{}:{approx:true})}:{})}];
   });
 }
 async function loadPage(market, page, signal, request) {
@@ -123,7 +145,9 @@ export function readSnapshot(data, market, query, now=Date.now()) {
     const link=cleanLink(x.link);
     if (!link || !terms.every(t=>words.some(w=>w.startsWith(t)))) return [];
     const category=Object.hasOwn(catalogArtPaths,x.category)?x.category:'other';
-    return [{name:x.name,store:x.store,link,...(category==='other'?{}:{category})}];
+    const image=cleanImage(x.image), price=cleanPrice(x.price);
+    return [{name:x.name,store:x.store,link,...(category==='other'?{}:{category}),
+      ...(image?{image}:{}),...(price?{price,...(x.approx===true?{approx:true}:{})}:{})}];
   });
   return {stamp,rows};
 }
@@ -143,7 +167,7 @@ function mount() {
   const retailer=section.querySelector('[data-store]'), order=section.querySelector('[data-order]');
   const language=document.documentElement.lang;
   const t=copy[language]||copy.es, partialText=partialCopy[language]||partialCopy.es;
-  const previewT=snapshotCopy[language]||snapshotCopy.es;
+  const previewT=snapshotCopy[language]||snapshotCopy.es, approxText=approxCopy[language]||approxCopy.es;
   const categoryLabels=catalogCategoryCopy[language]||catalogCategoryCopy.es;
   const clock=new Intl.DateTimeFormat(language,{dateStyle:'short',timeStyle:'short'});
   const params = new URLSearchParams(location.search);
@@ -191,7 +215,23 @@ function mount() {
       const name=el('h3',row.name); name.dir='auto';
       const store=el('p',row.store,'catalog-store'); store.dir='auto';
       const link=el('a',t[3]);link.href=row.link;link.target='_blank';link.rel='sponsored nofollow noopener noreferrer';link.setAttribute('aria-label',t[3]+' · '+row.name);
-      card.append(displayArt(row.category||'other'),store,name,el('p',t[4],'catalog-note'),link);list.append(card);
+      const art=displayArt(row.category||'other');
+      let media=art;
+      if(row.image) {
+        media=el('div','','catalog-photo');
+        const img=document.createElement('img');
+        img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.src=row.image;
+        img.addEventListener('error',()=>media.replaceWith(art),{once:true});
+        media.append(img);
+      }
+      card.append(media,store,name);
+      if(row.price) {
+        const price=el('p',formatPrice(row.price,currencies[market.value],language),'catalog-price');price.dir='ltr';
+        card.append(price);
+        if(row.approx) card.append(el('p',approxText,'catalog-approx'));
+        card.append(el('p',t[7],'catalog-note'));
+      } else card.append(el('p',t[4],'catalog-note'));
+      card.append(link);list.append(card);
     }
     shown+=next.length;more.hidden=shown>=rows.length;
   }

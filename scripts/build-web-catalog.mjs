@@ -18,7 +18,7 @@ await Promise.all(Object.entries(currencies).map(async ([market,currency])=>{
     if (!listings.length) throw new Error('No eligible results');
     const snapshot = {schema:1, market, currency, capturedAt:new Date().toISOString(), listings};
     await writeFile(new URL(market+'.json',out),JSON.stringify(snapshot)+'\n');
-    console.log(market+': '+listings.length+' listings, no price or stock fields.');
+    console.log(market+': '+listings.length+' listings (image and feed price where available).');
   } catch (error) {
     // The existing live search remains available if a market has no safe snapshot.
     console.warn(market+': no snapshot ('+error.message+').');
