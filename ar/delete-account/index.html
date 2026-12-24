@@ -52,17 +52,18 @@
 <article class="wrap legal">
   <p class="crumbs"><a href="../">Alvenook</a> · حذف الحساب</p>
   <h1>حذف الحساب</h1>
-  <p class="updated">آخر تحديث: 5 ديسمبر 2026.</p>
+  <p class="updated">آخر تحديث: 25 ديسمبر 2026.</p>
   <div class="prose"><p>يمكنك حذف حساب Alvenook من التطبيق. إذا لم تستطع فتحه، يمكنك الطلب بالبريد. التطبيق لا يضيف مهلة انتظار: عندما يقبل الخادم الحذف، يزيل بيانات الحساب في ذلك الوقت.</p>
+<p><strong>يحتفظ الحساب الموقوف أو المحظور بحق حذف الحساب وتصدير بياناته</strong> من الإعدادات ← الحساب، أو من هذه الصفحة، أو بالكتابة إلى <a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a>.</p>
 <h2 id="in-app">في التطبيق</h2>
 <ol>
-<li>افتح Alvenook وسجّل الدخول ببريد الحساب وكلمة المرور.</li>
-<li>افتح الملف الشخصي واختر <strong>حذف الحساب</strong>.</li>
-<li>أدخل كلمة المرور وأكّد. يتحقق التطبيق من كلمة المرور، ويطلب من الخادم حذف البيانات، ثم يزيل تسجيل Firebase على ذلك الهاتف. إذا كان OneSignal قد بدأ، يسجّل خروج الجهاز أيضًا.</li>
+<li>افتح Alvenook وسجّل الدخول. إذا كنت تستخدم Google Sign-In، يمكنك إعادة المصادقة عبر Google دون كلمة مرور.</li>
+<li>افتح الإعدادات ← الحساب (أو الملف الشخصي) واختر <strong>حذف الحساب</strong>.</li>
+<li>أكّد. إذا كان الحساب يستخدم كلمة مرور، يطلبها التطبيق. إذا كان يستخدم Google Sign-In، يطلب مصادقة Google مرة أخرى. ثم يطلب من الخادم حذف البيانات ويزيل تسجيل Firebase على ذلك الهاتف. إذا كان OneSignal قد بدأ، يسجّل خروج الجهاز أيضًا.</li>
 </ol>
 <p>إذا أردت نسخة أولًا، استخدم <strong>تنزيل بياناتي</strong> في الملف نفسه. ذلك الملف هو ما يعيده <code>GET /api/account/export</code>: الملف الشخصي بدون رمز الإشعار، وتنبيهات السعر، والمفضلة، وقائمة المتابعة، والإشعارات، والعروض التي أرسلتها، والقسائم التي أنشأتها، وعمليات الحظر. لا يتضمن إعلانات السوق ولا المقاطع ولا الدردشة ولا سجلات الذكاء الاصطناعي.</p>
 <h2 id="by-email">إذا لم تستطع فتح التطبيق</h2>
-<p>راسل <a href="mailto:ofertix.app.help@gmail.com">ofertix.app.help@gmail.com</a> من بريد الحساب واطلب الحذف. نحذف البيانات نفسها.</p>
+<p>راسل <a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a> من بريد الحساب واطلب الحذف. نحذف البيانات نفسها.</p>
 <h2 id="deleted">ما الذي يُحذف</h2>
 <p>دون مهلة انتظار إضافية:</p>
 <ul>
@@ -74,8 +75,8 @@
 <h2 id="kept">ما الذي يُحفظ ولأي مدة</h2>
 <ul>
 <li>كتالوج المنتجات العام ليس حسابك ويبقى.</li>
-<li>سجلات النقرات والأحداث المشابهة (<code>analytics_events</code>) لا تُزال مع الحساب، والواجهة لا تحدد لها انتهاء صلاحية. تحفظ اسم الحدث وبيانات قصيرة مثل رابط ووقتًا. إذا كان أحدها يعرّفك، اطلب منا حذفه.</li>
-<li>سجلات Firebase Analytics وCrashlytics التي أُرسلت إلى Google لا يمحوها حذف الحساب. تحتفظ بها Google للمدة المضبوطة في مشروع Firebase. في Analytics هذه المدة شهران ما لم يُغيَّر الإعداد.</li>
+<li>سجلات النقرات والأحداث المشابهة (<code>analytics_events</code>) تُحفظ لمدة <strong>12 شهرًا</strong> ثم تُحذف أو تُجعل مجهولة بشكل لا رجعة فيه.</li>
+<li>سجلات Firebase Analytics وCrashlytics التي أُرسلت إلى Google لا يمحوها حذف الحساب. تحتفظ بها Google للمدة المضبوطة في مشروع Firebase. لا يُرسل Firebase Analytics إلا إذا وافقت.</li>
 <li>البريد الذي ترسله إلينا يُحفظ للمدة اللازمة للرد وللوفاء بالتزام قانوني.</li>
 <li>صورة أو فيديو يبقى على Cloudinary بعد حذف سجل الإعلان أو المقطع: راسلنا وسنحذف الملف الذي لا نزال نستطيع تعرفه.</li>
 </ul>
@@ -86,8 +87,9 @@
 <footer class="site-footer">
   <div class="wrap">
     <div class="disclosure">
-      <p class="amazon" lang="es">Como Afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables.</p>
-      <p>قد تحصل Alvenook على عمولات من المتاجر الشريكة (على سبيل المثال عبر Awin) دون أي تكلفة إضافية على المستخدم.</p>
+      <p class="amazon" lang="es">En calidad de Afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables.</p>
+      <p class="amazon" lang="en">As an Amazon Associate I earn from qualifying purchases.</p>
+      <p>قد تحصل Alvenook على عمولات عبر Amazon Associates وAwin وTradedoubler وAdmitad وImpact وDaisycon وبرامج المتاجر المباشرة، دون تكلفة إضافية على المستخدم. <a href="../affiliates/">بيان الروابط التابعة</a>.</p>
     </div>
     <div class="footer-grid">
       <div class="footer-brand">
@@ -106,7 +108,7 @@
       <div>
         <h2>تواصل</h2>
         <ul class="footer-links">
-          <li><a href="mailto:ofertix.app.help@gmail.com">ofertix.app.help@gmail.com</a></li>
+          <li><a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a></li>
         </ul>
         </div>
     </div>

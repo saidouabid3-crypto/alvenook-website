@@ -52,14 +52,14 @@
 <article class="wrap legal">
   <p class="crumbs"><a href="../">Alvenook</a> · الخصوصية</p>
   <h1>سياسة الخصوصية</h1>
-  <p class="updated">آخر تحديث: 5 ديسمبر 2026.</p>
-  <div class="prose"><p>توضح هذه السياسة ما تعالجه Alvenook على هذا الموقع وفي التطبيق، ولماذا، وما حقوقك. المسؤول هو <strong>Alvenook</strong>. للتواصل: <a href="mailto:ofertix.app.help@gmail.com">ofertix.app.help@gmail.com</a>. لا تنشر هذه الصفحة اسمًا شخصيًا ولا عنوانًا بريديًا.</p>
+  <p class="updated">آخر تحديث: 25 ديسمبر 2026.</p>
+  <div class="prose"><p>توضح هذه السياسة ما تعالجه Alvenook على هذا الموقع وفي التطبيق، ولماذا، وما حقوقك. المسؤول هو <strong>Said Ouabid</strong>، شخص طبيعي وصاحب Alvenook. للخصوصية: <a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a>. للشؤون القانونية: <a href="mailto:legal@alvenook.com">legal@alvenook.com</a>. لا تنشر هذه الصفحة رقم تعريف ضريبي ولا عنوانًا بريديًا.</p>
 <h2 id="web">هذا الموقع</h2>
 <p>الموقع صفحات ثابتة للتعريف. لا حسابات فيه ولا نماذج تسجيل ولا إعلانات.</p>
 <p><strong>هذا الموقع لا يستخدم ملفات تعريف الارتباط ولا تحليلات.</strong> لا يضع ملفات خاصة به ولا من طرف ثالث، ولا يحمّل أداة قياس. الخطوط تُقدَّم من الموقع نفسه. هذه الجملة تخص الموقع فقط. التطبيق يستخدم التحليلات، كما هو موضح أدناه.</p>
 <p>إذا راسلتنا، نستخدم عنوانك والرسالة للرد فقط. الأساس هو طلبك (المادة 6.1.ب من اللائحة العامة) والمصلحة في معالجة هذه المراسلة (المادة 6.1.و). نحتفظ بالرسالة للمدة اللازمة لمعالجتها ولأي مدة يفرضها القانون.</p>
 <h2 id="account">الحساب والملف</h2>
-<p>تسجيل الدخول يستخدم <strong>Firebase Authentication</strong> بالبريد وكلمة المرور. يحتفظ Firebase بالبريد ومعرّف المستخدم وبيانات الاعتماد. ثم يحفظ التطبيق ملفًا في <strong>Cloud Firestore</strong> وعلى واجهة Alvenook: الاسم الظاهر واسم المستخدم ونبذة قصيرة والبلد والمدينة والعملة والصورة وعلامات الحساب.</p>
+<p>تسجيل الدخول يستخدم <strong>Firebase Authentication</strong> بالبريد وكلمة المرور أو عبر Google Sign-In. يحتفظ Firebase بالبريد ومعرّف المستخدم وبيانات الاعتماد. ثم يحفظ التطبيق ملفًا في <strong>Cloud Firestore</strong> وعلى واجهة Alvenook: الاسم الظاهر واسم المستخدم ونبذة قصيرة والبلد والمدينة والعملة والصورة وعلامات الحساب.</p>
 <p>المفضلة وقائمة المتابعة وتنبيهات السعر والإشعارات داخل التطبيق تُحفظ مع هذا المعرّف.</p>
 <h2 id="market">السوق والمقاطع والدردشة</h2>
 <p>الإعلانات التي تنشرها والمقاطع القصيرة التي ترفعها ورسائل الدردشة تخزنها الواجهة. صور هذه المواد وفيديوهاتها وصورة الملف تُرفع عبر الواجهة إلى <strong>Cloudinary</strong>.</p>
@@ -72,7 +72,7 @@
 <h2 id="ai">المساعد</h2>
 <p>الأسئلة وسياق المنتج يذهبان إلى واجهة Alvenook. تستدعي الواجهة مزود نماذج. مزود النص الافتراضي هو <strong>Groq</strong>. إذا لم يتوفر Groq تستخدم الواجهة <strong>OpenAI</strong>. التعرف على الصور يستخدم <strong>Google Gemini</strong> عند ضبط مفتاح Gemini، وإلا OpenAI. يرى هذا المزود السؤال أو الصورة ليجيب. تحتفظ الواجهة بسجل استخدام الذكاء الاصطناعي للحساب.</p>
 <h2 id="analytics">التحليلات والأعطال ومعرّف الإعلان</h2>
-<p>يستخدم التطبيق <strong>Firebase Analytics</strong> وفي إصدارات النشر <strong>Firebase Crashlytics</strong>. تُرسل أحداث التحليلات إلى Google. التطبيق لا يكتبها في مجموعة Firestore. على Android يمكن لـ Firebase Analytics قراءة معرّف الإعلان. تضيف حزمة Analytics إذن <code>AD_ID</code>. لا نستخدم Google AdMob.</p>
+<p>أزال تطبيق Android إذن <code>com.google.android.gms.permission.AD_ID</code>. <strong>Firebase Analytics</strong> مشروط بموافقة صريحة في إعدادات التطبيق ويكون متوقفًا افتراضيًا. تستخدم إصدارات النشر <strong>Firebase Crashlytics</strong>. لا نستخدم Google AdMob. تُحفظ سجلات <code>analytics_events</code> لمدة <strong>12 شهرًا</strong> ثم تُحذف أو تُجعل مجهولة بشكل لا رجعة فيه. قد يتلقى PostHog Cloud EU (<code>eu.i.posthog.com</code>) قياس نقرات مجمّعًا دون بيانات شخصية معرِّفة.</p>
 <p>اللافتات الممولة في التطبيق تقدمها واجهة Alvenook (<code>GET /ads/banners</code>). ليست إعلانات AdMob.</p>
 <h2 id="push">الإشعارات</h2>
 <p>عند تسجيل الدخول يرسل التطبيق رمز Firebase Cloud Messaging إلى الواجهة ويحفظه في الملف. إذا تضمن الإصدار معرّف OneSignal، يسجّل التطبيق الجهاز أيضًا في <strong>OneSignal</strong> بمعرّف Firebase حتى يفتح تنبيه انخفاض السعر المنتج. إذا كان هذا المعرّف فارغًا، لا يبدأ OneSignal.</p>
@@ -82,7 +82,8 @@
 <ul>
 <li><strong>الحساب والملف والعناصر المحفوظة والتنبيهات والرسائل والإعلانات والمقاطع.</strong> الخدمة التي تطلبها (المادة 6.1.ب).</li>
 <li><strong>الإشعارات والكاميرا والميكروفون والموقع عندما تفعّلها.</strong> الموافقة (المادة 6.1.أ). يمكنك سحبها من إعدادات النظام أو بالتوقف عن استخدام الوظيفة.</li>
-<li><strong>التحليلات وتقارير الأعطال والأمان وإساءة الاستخدام.</strong> مصلحة مشروعة في تشغيل الخدمة وحمايتها (المادة 6.1.و).</li>
+<li><strong>Firebase Analytics فقط إذا فعّلته.</strong> الموافقة (المادة 6.1.أ).</li>
+<li><strong>تقارير الأعطال والأمان وإساءة الاستخدام والقياس المجمّع.</strong> مصلحة مشروعة في تشغيل الخدمة وحمايتها (المادة 6.1.و).</li>
 <li><strong>التزام قانوني</strong> عندما ينطبق (المادة 6.1.ج).</li>
 </ul>
 <p>لا نبيع حسابك ولا بياناتك الشخصية.</p>
@@ -99,17 +100,17 @@
 <p>نحتفظ بما يلي:</p>
 <ul>
 <li>كتالوج المنتجات العام، وهو ليس حسابك؛</li>
-<li>سجلات النقرات والأحداث المشابهة (<code>analytics_events</code>). حذف الحساب لا يزيلها، والواجهة لا تحدد لها انتهاء صلاحية. تحفظ اسم الحدث وبيانات قصيرة مثل رابط منتج ووقتًا. راسلنا إذا كان أحدها يعرّفك وسنحذفه؛</li>
-<li>سجلات Firebase Analytics وCrashlytics التي أُرسلت إلى Google. حذف الحساب لا يمحوها لدى Google. تحتفظ بها Google للمدة المضبوطة في مشروع Firebase. في Analytics هذه المدة شهران ما لم يُغيَّر إعداد المشروع؛</li>
-<li>البريد الذي ترسله إلى ofertix.app.help@gmail.com للمدة اللازمة للرد وللوفاء بالتزام قانوني؛</li>
+<li>سجلات النقرات والأحداث المشابهة (<code>analytics_events</code>) لمدة <strong>12 شهرًا</strong>، ثم تُحذف أو تُجعل مجهولة بشكل لا رجعة فيه؛</li>
+<li>سجلات Firebase Analytics وCrashlytics التي أُرسلت إلى Google. حذف الحساب لا يمحوها لدى Google. تحتفظ بها Google للمدة المضبوطة في مشروع Firebase. لا يُرسل Firebase Analytics إلا إذا وافقت؛</li>
+<li>البريد الذي ترسله إلى privacidad@alvenook.com للمدة اللازمة للرد وللوفاء بالتزام قانوني؛</li>
 <li>صورة أو فيديو يبقى على Cloudinary بعد حذف سجل الإعلان أو المقطع. راسلنا وسنحذف الملف الذي لا نزال نستطيع تعرفه.</li>
 </ul>
 <h2 id="download">نسخة من بياناتك</h2>
 <p>من الملف الشخصي، <strong>تنزيل بياناتي</strong> يطلب من الواجهة <code>GET /api/account/export</code> ويشارك ذلك الملف. يتضمن الملف الملف الشخصي (بدون رمز الإشعار) وتنبيهات السعر والمفضلة وقائمة المتابعة والإشعارات والعروض التي أرسلتها والقسائم التي أنشأتها وعمليات الحظر. لا يتضمن إعلانات السوق ولا المقاطع ولا الدردشة ولا سجلات الذكاء الاصطناعي. راسلنا لنسخة من أي بيانات أخرى ما زلنا نحتفظ بها.</p>
 <h2 id="rights">حقوقك</h2>
-<p>يمكنك طلب الوصول والتصحيح والمحو والتقييد والاعتراض وقابلية النقل، ويمكنك سحب الموافقة. ذلك لا يؤثر في المعالجة التي تمت. اكتب إلى <a href="mailto:ofertix.app.help@gmail.com">ofertix.app.help@gmail.com</a>.</p>
-<p>يمكنك حذف الحساب في التطبيق: الملف الشخصي ثم حذف الحساب. إذا لم تستطع فتح التطبيق، استخدم صفحة <a href="../delete-account/">حذف الحساب</a> أو البريد نفسه.</p>
-<p>يمكنك أيضًا الشكوى لدى الوكالة الإسبانية لحماية البيانات (<a href="https://www.aepd.es">aepd.es</a>).</p>
+<p>يمكنك طلب الوصول والتصحيح والمحو والتقييد والاعتراض وقابلية النقل، ويمكنك سحب الموافقة. ذلك لا يؤثر في المعالجة التي تمت. اكتب إلى <a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a>.</p>
+<p><strong>يحتفظ الحساب الموقوف أو المحظور بحق حذف الحساب وتصدير بياناته</strong> من الإعدادات ← الحساب، أو من صفحة <a href="../delete-account/">حذف الحساب</a>، أو بالكتابة إلى <a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a>. يمكن لمستخدمي Google Sign-In إعادة المصادقة عبر Google دون كلمة مرور.</p>
+<p>يمكنك أيضًا الشكوى لدى الوكالة الإسبانية لحماية البيانات (<a href="https://www.aepd.es">www.aepd.es</a>) أو لدى سلطة الرقابة في بلدك.</p>
 <h2 id="children">القاصرون</h2>
 <p>Alvenook غير موجّه إلى من هم دون 14 عامًا. لا نجمع بياناتهم عن علم. إذا ظننت أن ذلك حدث، راسلنا وسنحذفها.</p>
 <h2 id="security">الأمان</h2>
@@ -122,8 +123,9 @@
 <footer class="site-footer">
   <div class="wrap">
     <div class="disclosure">
-      <p class="amazon" lang="es">Como Afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables.</p>
-      <p>قد تحصل Alvenook على عمولات من المتاجر الشريكة (على سبيل المثال عبر Awin) دون أي تكلفة إضافية على المستخدم.</p>
+      <p class="amazon" lang="es">En calidad de Afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables.</p>
+      <p class="amazon" lang="en">As an Amazon Associate I earn from qualifying purchases.</p>
+      <p>قد تحصل Alvenook على عمولات عبر Amazon Associates وAwin وTradedoubler وAdmitad وImpact وDaisycon وبرامج المتاجر المباشرة، دون تكلفة إضافية على المستخدم. <a href="../affiliates/">بيان الروابط التابعة</a>.</p>
     </div>
     <div class="footer-grid">
       <div class="footer-brand">
@@ -142,7 +144,7 @@
       <div>
         <h2>تواصل</h2>
         <ul class="footer-links">
-          <li><a href="mailto:ofertix.app.help@gmail.com">ofertix.app.help@gmail.com</a></li>
+          <li><a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a></li>
         </ul>
         </div>
     </div>

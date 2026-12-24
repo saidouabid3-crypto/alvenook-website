@@ -51,17 +51,18 @@
 <article class="wrap legal">
   <p class="crumbs"><a href="../">Alvenook</a> · Supprimer le compte</p>
   <h1>Supprimer le compte</h1>
-  <p class="updated">Dernière mise à jour : 5 décembre 2026.</p>
+  <p class="updated">Dernière mise à jour : 25 décembre 2026.</p>
   <div class="prose"><p>Vous pouvez supprimer votre compte Alvenook dans l’application. Si vous ne pouvez pas l’ouvrir, vous pouvez le demander par e-mail. L’application n’ajoute pas de délai d’attente : quand le serveur accepte la suppression, il retire les données du compte à ce moment-là.</p>
+<p><strong>Un compte suspendu ou bloqué conserve le droit de supprimer le compte et d’exporter ses données</strong>, dans l’application (Réglages → Compte), sur cette page ou en écrivant à <a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a>.</p>
 <h2 id="dans-lapp">Dans l’application</h2>
 <ol>
-<li>Ouvrez Alvenook et connectez-vous avec l’e-mail et le mot de passe du compte.</li>
-<li>Ouvrez le profil et choisissez <strong>Supprimer le compte</strong>.</li>
-<li>Saisissez le mot de passe et confirmez. L’application vérifie le mot de passe, demande au serveur d’effacer les données, puis retire la connexion Firebase sur ce téléphone. Si OneSignal avait été démarré, elle déconnecte aussi cet appareil.</li>
+<li>Ouvrez Alvenook et connectez-vous. Si vous utilisez Google Sign-In, vous pouvez vous réauthentifier avec Google, sans mot de passe.</li>
+<li>Ouvrez Réglages → Compte (ou le profil) et choisissez <strong>Supprimer le compte</strong>.</li>
+<li>Confirmez. Si le compte utilise un mot de passe, l’application le demande. S’il utilise Google Sign-In, elle demande une nouvelle authentification Google. Elle demande ensuite au serveur d’effacer les données, puis retire la connexion Firebase sur ce téléphone. Si OneSignal avait été démarré, elle déconnecte aussi cet appareil.</li>
 </ol>
 <p>Si vous voulez une copie avant, utilisez <strong>Télécharger mes données</strong> sur le même profil. Ce fichier est ce que renvoie <code>GET /api/account/export</code> : le profil sans le jeton de notification, les alertes de prix, les favoris, la liste de suivi, les notifications, les offres envoyées, les coupons créés et les blocages. Il ne contient pas les annonces du marché, les reels, la discussion ni les journaux d’IA.</p>
 <h2 id="par-email">Si vous ne pouvez pas ouvrir l’application</h2>
-<p>Écrivez à <a href="mailto:ofertix.app.help@gmail.com">ofertix.app.help@gmail.com</a> depuis l’adresse du compte et demandez la suppression. Nous effaçons les mêmes données.</p>
+<p>Écrivez à <a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a> depuis l’adresse du compte et demandez la suppression. Nous effaçons les mêmes données.</p>
 <h2 id="efface">Ce qui est effacé</h2>
 <p>Sans délai d’attente supplémentaire :</p>
 <ul>
@@ -73,8 +74,8 @@
 <h2 id="conserve">Ce qui est conservé, et pendant combien de temps</h2>
 <ul>
 <li>Le catalogue public de produits n’est pas votre compte et reste.</li>
-<li>Les enregistrements de clics et événements semblables (<code>analytics_events</code>) ne sont pas retirés avec le compte, et l’API ne leur fixe pas d’expiration. Ils contiennent le nom de l’événement, une donnée courte telle qu’un lien, et une heure. Si l’un d’eux vous identifie, demandez-nous de le supprimer.</li>
-<li>Les enregistrements Firebase Analytics et Crashlytics déjà envoyés à Google ne sont pas effacés par la suppression du compte. Google les conserve pendant la durée réglée dans le projet Firebase. Pour Analytics, cette durée est de 2 mois, sauf si ce réglage a été modifié.</li>
+<li>Les enregistrements de clics et événements semblables (<code>analytics_events</code>) sont conservés <strong>12 mois</strong>, puis supprimés ou anonymisés de façon irréversible.</li>
+<li>Les enregistrements Firebase Analytics et Crashlytics déjà envoyés à Google ne sont pas effacés par la suppression du compte. Google les conserve pendant la durée réglée dans le projet Firebase. Firebase Analytics n’est envoyé que si vous avez donné votre consentement.</li>
 <li>Le courriel que vous nous envoyez est conservé le temps nécessaire pour répondre et pour respecter une obligation légale.</li>
 <li>Une photo ou une vidéo qui resterait sur Cloudinary après la suppression de l’annonce ou du reel : écrivez-nous et nous supprimerons le fichier que nous pouvons encore identifier.</li>
 </ul>
@@ -85,8 +86,9 @@
 <footer class="site-footer">
   <div class="wrap">
     <div class="disclosure">
-      <p class="amazon" lang="es">Como Afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables.</p>
-      <p>Alvenook peut percevoir des commissions de boutiques partenaires (par exemple via Awin), sans coût supplémentaire pour l&#x27;utilisateur.</p>
+      <p class="amazon" lang="es">En calidad de Afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables.</p>
+      <p class="amazon" lang="en">As an Amazon Associate I earn from qualifying purchases.</p>
+      <p>Alvenook peut percevoir des commissions via Amazon Associates, Awin, Tradedoubler, Admitad, Impact, Daisycon et des programmes directs, sans coût supplémentaire pour l’utilisateur. <a href="../affiliation/">Divulgation d’affiliation</a>.</p>
     </div>
     <div class="footer-grid">
       <div class="footer-brand">
@@ -105,7 +107,7 @@
       <div>
         <h2>Contact</h2>
         <ul class="footer-links">
-          <li><a href="mailto:ofertix.app.help@gmail.com">ofertix.app.help@gmail.com</a></li>
+          <li><a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a></li>
         </ul>
         </div>
     </div>
