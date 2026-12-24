@@ -51,14 +51,14 @@
 <article class="wrap legal">
   <p class="crumbs"><a href="../">Alvenook</a> · Confidentialité</p>
   <h1>Politique de confidentialité</h1>
-  <p class="updated">Dernière mise à jour : 5 décembre 2026.</p>
-  <div class="prose"><p>Cette politique explique ce qu’Alvenook traite sur ce site et dans l’application, pourquoi, et quels sont vos droits. Le responsable est <strong>Alvenook</strong>. Contact : <a href="mailto:ofertix.app.help@gmail.com">ofertix.app.help@gmail.com</a>. Cette page ne publie ni nom personnel ni adresse postale.</p>
+  <p class="updated">Dernière mise à jour : 25 décembre 2026.</p>
+  <div class="prose"><p>Cette politique explique ce qu’Alvenook traite sur ce site et dans l’application, pourquoi, et quels sont vos droits. Le responsable est <strong>Said Ouabid</strong>, personne physique, titulaire d’Alvenook. Contact vie privée : <a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a>. Contact juridique : <a href="mailto:legal@alvenook.com">legal@alvenook.com</a>. Cette page ne publie ni numéro d’identification fiscale ni adresse postale.</p>
 <h2 id="web">Ce site web</h2>
 <p>Le site est une présentation statique. Il n’y a pas de comptes, de formulaires d’inscription ni de publicité.</p>
 <p><strong>Ce site web n’utilise ni cookies ni analytique.</strong> Il ne dépose aucun cookie et ne charge aucun outil de mesure. Les polices sont servies par le site lui-même. Cette phrase ne concerne que le site. L’application utilise bien de l’analytique, comme indiqué plus bas.</p>
 <p>Si vous nous écrivez, nous utilisons votre adresse et le message uniquement pour répondre. La base est votre demande (article 6.1.b du RGPD) et l’intérêt à traiter cette correspondance (article 6.1.f). Nous conservons l’échange le temps nécessaire pour le traiter, et le délai exigé par la loi.</p>
 <h2 id="compte">Compte et profil</h2>
-<p>La connexion utilise <strong>Firebase Authentication</strong> avec l’e-mail et le mot de passe. Firebase conserve l’e-mail, un identifiant et le justificatif. L’application enregistre ensuite un profil dans <strong>Cloud Firestore</strong> et sur l’API Alvenook : nom affiché, nom d’utilisateur, courte biographie, pays, ville, devise, photo et les indicateurs du compte.</p>
+<p>La connexion utilise <strong>Firebase Authentication</strong> avec l’e-mail et le mot de passe, ou Google Sign-In. Firebase conserve l’e-mail, un identifiant et le justificatif. L’application enregistre ensuite un profil dans <strong>Cloud Firestore</strong> et sur l’API Alvenook : nom affiché, nom d’utilisateur, courte biographie, pays, ville, devise, photo et les indicateurs du compte.</p>
 <p>Les favoris, la liste de suivi, les alertes de prix et les notifications dans l’application sont enregistrés avec cet identifiant.</p>
 <h2 id="marche">Marché, reels et discussion</h2>
 <p>Les annonces que vous publiez, les courtes vidéos (reels) que vous envoyez et les messages de discussion sont stockés par l’API. Les photos et vidéos de ces contenus, ainsi que la photo de profil, sont envoyées via l’API vers <strong>Cloudinary</strong>.</p>
@@ -71,7 +71,7 @@
 <h2 id="ia">Assistant</h2>
 <p>Les questions et le contexte du produit partent vers l’API Alvenook. L’API appelle un fournisseur de modèles. Le fournisseur de texte par défaut est <strong>Groq</strong>. Si Groq n’est pas disponible, l’API utilise <strong>OpenAI</strong>. L’identification des photos utilise <strong>Google Gemini</strong> lorsqu’une clé Gemini est configurée, sinon OpenAI. Ce fournisseur voit la question ou la photo pour répondre. L’API conserve un journal d’usage de l’IA pour le compte.</p>
 <h2 id="analytique">Analytique, plantages et identifiant publicitaire</h2>
-<p>L’application utilise <strong>Firebase Analytics</strong> et, dans les versions publiées, <strong>Firebase Crashlytics</strong>. Les événements d’analytique sont envoyés à Google. L’application ne les écrit pas dans une collection Firestore. Sur Android, Firebase Analytics peut lire l’identifiant publicitaire. Le SDK Analytics ajoute l’autorisation <code>AD_ID</code>. Nous n’utilisons pas Google AdMob.</p>
+<p>L’application Android a retiré l’autorisation <code>com.google.android.gms.permission.AD_ID</code>. <strong>Firebase Analytics</strong> dépend d’un consentement explicite dans les réglages de l’application et reste désactivé par défaut. Les versions publiées utilisent <strong>Firebase Crashlytics</strong>. Nous n’utilisons pas Google AdMob. Les événements <code>analytics_events</code> sont conservés <strong>12 mois</strong>, puis supprimés ou anonymisés de façon irréversible. PostHog Cloud EU (<code>eu.i.posthog.com</code>) peut recevoir une télémétrie agrégée de clics sans données personnelles identifiantes.</p>
 <p>Les bannières sponsorisées de l’application sont servies par l’API Alvenook (<code>GET /ads/banners</code>). Ce ne sont pas des annonces AdMob.</p>
 <h2 id="push">Notifications push</h2>
 <p>Lorsque vous êtes connecté, l’application envoie un jeton Firebase Cloud Messaging à l’API et le range sur le profil. Si la version inclut un identifiant OneSignal, l’application inscrit aussi cet appareil auprès de <strong>OneSignal</strong> avec votre identifiant Firebase, pour qu’une alerte de baisse de prix puisse ouvrir le produit. Si cet identifiant est vide, OneSignal ne démarre pas.</p>
@@ -81,7 +81,8 @@
 <ul>
 <li><strong>Compte, profil, éléments enregistrés, alertes, messages, annonces et reels.</strong> Le service que vous demandez (article 6.1.b).</li>
 <li><strong>Notifications, appareil photo, microphone et localisation lorsque vous les activez.</strong> Consentement (article 6.1.a). Vous pouvez le retirer dans les réglages du système ou en cessant d’utiliser la fonction.</li>
-<li><strong>Analytique, rapports de plantage, sécurité et abus.</strong> Intérêt légitime à faire fonctionner et protéger le service (article 6.1.f).</li>
+<li><strong>Firebase Analytics, uniquement si vous l’activez.</strong> Consentement (article 6.1.a).</li>
+<li><strong>Rapports de plantage, sécurité, abus et télémétrie agrégée.</strong> Intérêt légitime à faire fonctionner et protéger le service (article 6.1.f).</li>
 <li><strong>Une obligation légale</strong> lorsqu’elle existe (article 6.1.c).</li>
 </ul>
 <p>Nous ne vendons ni votre compte ni vos données personnelles.</p>
@@ -98,17 +99,17 @@
 <p>Nous conservons :</p>
 <ul>
 <li>le catalogue public de produits, qui n’est pas votre compte ;</li>
-<li>les enregistrements de clics et événements semblables (<code>analytics_events</code>). La suppression du compte ne les retire pas, et l’API ne leur fixe pas d’expiration. Ils contiennent le nom de l’événement, une donnée courte telle qu’un lien de produit, et une heure. Écrivez-nous si l’un d’eux vous identifie et nous le supprimerons ;</li>
-<li>les enregistrements Firebase Analytics et Crashlytics déjà envoyés à Google. Supprimer le compte ne les efface pas chez Google. Google les conserve pendant la durée réglée dans le projet Firebase. Pour Analytics, cette durée est de 2 mois, sauf si ce réglage du projet a été modifié ;</li>
-<li>le courriel envoyé à ofertix.app.help@gmail.com, le temps nécessaire pour répondre et pour respecter une obligation légale ;</li>
+<li>les enregistrements de clics et événements semblables (<code>analytics_events</code>) pendant <strong>12 mois</strong> ; ensuite ils sont supprimés ou anonymisés de façon irréversible ;</li>
+<li>les enregistrements Firebase Analytics et Crashlytics déjà envoyés à Google. Supprimer le compte ne les efface pas chez Google. Google les conserve pendant la durée réglée dans le projet Firebase. Firebase Analytics n’est envoyé que si vous avez donné votre consentement ;</li>
+<li>le courriel envoyé à privacidad@alvenook.com, le temps nécessaire pour répondre et pour respecter une obligation légale ;</li>
 <li>une photo ou une vidéo qui resterait sur Cloudinary après la suppression de l’annonce ou du reel. Écrivez-nous et nous supprimerons le fichier que nous pouvons encore identifier.</li>
 </ul>
 <h2 id="copie">Une copie de vos données</h2>
 <p>Dans le profil, <strong>Télécharger mes données</strong> demande à l’API <code>GET /api/account/export</code> et partage ce fichier. Le fichier contient le profil (sans le jeton de notification), les alertes de prix, les favoris, la liste de suivi, les notifications, les offres que vous avez envoyées, les coupons que vous avez créés et les blocages. Il ne contient pas les annonces du marché, les reels, la discussion ni les journaux d’IA. Écrivez-nous pour une copie de toute autre donnée que nous détenons encore.</p>
 <h2 id="droits">Vos droits</h2>
-<p>Vous pouvez demander l’accès, la rectification, l’effacement, la limitation, l’opposition et la portabilité, et retirer votre consentement. Cela n’affecte pas le traitement déjà effectué. Écrivez à <a href="mailto:ofertix.app.help@gmail.com">ofertix.app.help@gmail.com</a>.</p>
-<p>Vous pouvez supprimer le compte dans l’application : Profil, puis Supprimer le compte. Si vous ne pouvez pas ouvrir l’application, utilisez la page <a href="../supprimer-compte/">Supprimer le compte</a> ou la même adresse.</p>
-<p>Vous pouvez aussi saisir l’Agencia Española de Protección de Datos (<a href="https://www.aepd.es">aepd.es</a>).</p>
+<p>Vous pouvez demander l’accès, la rectification, l’effacement, la limitation, l’opposition et la portabilité, et retirer votre consentement. Cela n’affecte pas le traitement déjà effectué. Écrivez à <a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a>.</p>
+<p><strong>Un compte suspendu ou bloqué conserve le droit de supprimer le compte et d’exporter ses données</strong>, dans l’application (Réglages → Compte), sur la page <a href="../supprimer-compte/">Supprimer le compte</a> ou en écrivant à <a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a>. Si vous vous êtes connecté avec Google, vous pouvez vous réauthentifier avec Google, sans mot de passe.</p>
+<p>Vous pouvez aussi saisir l’Agencia Española de Protección de Datos (<a href="https://www.aepd.es">www.aepd.es</a>) ou l’autorité de contrôle de votre pays.</p>
 <h2 id="mineurs">Mineurs</h2>
 <p>Alvenook ne s’adresse pas aux enfants de moins de 14 ans. Nous ne collectons pas leurs données sciemment. Si vous pensez que c’est arrivé, écrivez-nous et nous les supprimerons.</p>
 <h2 id="securite">Sécurité</h2>
@@ -121,8 +122,9 @@
 <footer class="site-footer">
   <div class="wrap">
     <div class="disclosure">
-      <p class="amazon" lang="es">Como Afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables.</p>
-      <p>Alvenook peut percevoir des commissions de boutiques partenaires (par exemple via Awin), sans coût supplémentaire pour l&#x27;utilisateur.</p>
+      <p class="amazon" lang="es">En calidad de Afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables.</p>
+      <p class="amazon" lang="en">As an Amazon Associate I earn from qualifying purchases.</p>
+      <p>Alvenook peut percevoir des commissions via Amazon Associates, Awin, Tradedoubler, Admitad, Impact, Daisycon et des programmes directs, sans coût supplémentaire pour l’utilisateur. <a href="../affiliation/">Divulgation d’affiliation</a>.</p>
     </div>
     <div class="footer-grid">
       <div class="footer-brand">
@@ -141,7 +143,7 @@
       <div>
         <h2>Contact</h2>
         <ul class="footer-links">
-          <li><a href="mailto:ofertix.app.help@gmail.com">ofertix.app.help@gmail.com</a></li>
+          <li><a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a></li>
         </ul>
         </div>
     </div>

@@ -966,6 +966,11 @@ details p {
   font-weight: 700;
 }
 
+.prose code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .prose .note,
 .prose .callout {
   background: var(--surface);
