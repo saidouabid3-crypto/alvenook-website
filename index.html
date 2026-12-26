@@ -45,57 +45,127 @@
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="logo" href="./"><img src="assets/logo-96.png" width="36" height="36" alt="" decoding="async"><span class="word">Alvenook</span></a>
-    <nav class="primary-nav" id="site-nav" aria-label="Principal"><ul><li><a href="#catalog" class="market-nav-active">Explorar</a></li><li><a href="guias/">Guías</a></li><li><a href="sobre-nosotros/">Sobre nosotros</a></li><li><a href="afiliados/">Afiliados</a></li><li><a href="contacto/">Contacto</a></li></ul></nav>
-    <nav class="langs" aria-label="Idioma"><a href="./" hreflang="es" lang="es" aria-current="true">ES<span class="visually-hidden">, Español</span></a><a href="en/" hreflang="en" lang="en">EN<span class="visually-hidden">, English</span></a><a href="fr/" hreflang="fr" lang="fr">FR<span class="visually-hidden">, Français</span></a><a href="ar/" hreflang="ar" lang="ar">AR<span class="visually-hidden">, العربية</span></a></nav>
+    <nav class="primary-nav" id="site-nav" aria-label="Principal"><ul><li><a href="./" class="market-nav-active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M7 10.8V19h10v-8.2"/></svg>Inicio</a></li><li><a href="#catalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.3"/><rect x="13" y="4" width="7" height="7" rx="1.3"/><rect x="4" y="13" width="7" height="7" rx="1.3"/><rect x="13" y="13" width="7" height="7" rx="1.3"/></svg>Explorar</a></li><li><a href="guias/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5.5h6.5A2.5 2.5 0 0 1 14 8v11H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M19 5.5h-6.5A2.5 2.5 0 0 0 10 8v11h6.5A2.5 2.5 0 0 1 19 21.5z"/></svg>Guías</a></li><li class="nav-secondary"><a href="sobre-nosotros/">Sobre nosotros</a></li><li class="nav-secondary"><a href="afiliados/">Afiliados</a></li><li class="nav-secondary"><a href="contacto/">Contacto</a></li></ul></nav>
+    <div class="sticky-search" data-sticky-search><label class="visually-hidden" for="sticky-q">Buscar</label><input id="sticky-q" data-sticky-q type="search" dir="auto" maxlength="100" placeholder="Buscar un producto"></div>
+    <div class="header-market"><svg class="market-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.4 2.6 3.6 5.3 3.6 8s-1.2 5.4-3.6 8c-2.4-2.6-3.6-5.3-3.6-8S9.6 6.6 12 4z"/></svg><label class="visually-hidden" for="catalog-market">Mercado</label><select id="catalog-market" name="market" form="catalog-search-form"><option value="es">ES · EUR</option><option value="us">US · USD</option></select></div>
+    
+    <div class="header-actions">
+      <button type="button" class="header-fav" data-open-favorites aria-label="Favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 7 2.8C19 15.6 12 20 12 20z"/></svg><span class="fav-count" data-fav-count hidden>0</span></button>
+      <button type="button" class="header-account" data-open-account aria-label="Mi cuenta"><span class="account-avatar" data-account-avatar aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c1.2-3.2 3.4-4.8 6.5-4.8S17.3 15.8 18.5 19"/></svg></span><span class="account-label" data-account-label>Mi cuenta</span></button>
+    </div>
     <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="site-nav" aria-label="Abrir el menú" data-label-open="Abrir el menú" data-label-close="Cerrar el menú"><span class="burger" aria-hidden="true"></span></button>
   </div>
 </header>
 <main id="content">
 
-<section class="market-hero">
-  <div class="wrap market-hero-shell">
-    <div class="market-intro">
-      <p class="market-kicker"><span aria-hidden="true"></span>EL COMPARADOR ALVENOOK</p>
-      <h1>Encuentra el producto.<em>Comprueba la oferta.</em></h1>
-      <p class="market-lede">Busca por nombre, modelo o marca y explora las fichas del mercado que elijas. Compra directamente en la tienda.</p>
-      <ul class="market-values">
-        <li><span aria-hidden="true">✓</span>Sin mezclar mercados</li>
-        <li><span aria-hidden="true">✓</span>Enlaces a la tienda</li>
-        <li><span aria-hidden="true">✓</span>Sin precios inventados</li>
-      </ul>
+<section class="market-hero" id="catalog">
+  <div class="wrap">
+    <div class="hero-banner">
+      <img class="hero-art" src="assets/hero-banner.jpg" alt="" decoding="async">
+      <div class="hero-copy">
+        <h1>Busca, compara, <em class="hero-accent">ahorra</em></h1>
+        <p class="market-lede">Compara precios reales de tienda, sin mezclar mercados.</p>
+        <form class="hero-search" id="catalog-search-form" role="search" data-catalog-form>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.2 4.2" stroke-linecap="round"></path></svg>
+          <label class="visually-hidden" for="catalog-q">Producto o marca</label>
+          <input id="catalog-q" name="q" type="search" dir="auto" maxlength="100" placeholder="Buscar productos..." autocomplete="off">
+          <button type="submit" class="hero-search-submit" aria-label="Buscar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+        </form>
+        <div class="trend-pills" data-hero-chips hidden></div>
+        <ul class="hero-checks"><li>Precios reales de tienda</li><li>Tiendas del feed</li><li>Sin mezclar mercados</li></ul>
+      </div>
+      <p class="hero-badge">Ahorra más con Alvenook</p>
     </div>
-    <section class="live-catalog" id="catalog" aria-labelledby="catalog-title">
-      <p class="catalog-label"><span aria-hidden="true"></span>Catálogo en línea</p>
-      <h2 id="catalog-title">Buscar en el catálogo</h2>
-      <p>Elige un mercado y empieza por un producto o una marca.</p>
-      <form class="catalog-form" role="search" data-catalog-form hidden>
-        <div><label for="catalog-q">Producto o marca</label><input id="catalog-q" name="q" type="search" dir="auto" maxlength="100" placeholder="Por ejemplo, OPPO Reno13"></div>
-        <div><label for="catalog-market">Mercado</label><select id="catalog-market" name="market"><option value="es">España · EUR</option><option value="us">Estados Unidos · USD</option></select></div>
-        <button type="submit" class="catalog-button">Buscar</button>
-      </form>
-      <p class="catalog-foot">Algunos enlaces son de afiliado. La tienda gestiona el precio final, la disponibilidad y el envío.</p>
-      <noscript><p>El catálogo web requiere JavaScript.</p></noscript>
-    </section>
-
+    <div class="category-bar">
+    <div class="category-icons" role="group" aria-label="Categorías">
+      <button type="button" data-category-pill="" aria-pressed="true"><span class="cat-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.4"></rect><rect x="13" y="4" width="7" height="7" rx="1.4"></rect><rect x="4" y="13" width="7" height="7" rx="1.4"></rect><rect x="13" y="13" width="7" height="7" rx="1.4"></rect></svg></span>Todo</button>
+      <button type="button" data-category-pill="electronics" aria-pressed="false"><span class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="5" width="17" height="11" rx="1.6"></rect><path d="M8 19h8M12 16v3"></path></svg></span>Tecnología</button>
+      <button type="button" data-category-pill="home" aria-pressed="false"><span class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11.5 12 5l8 6.5"></path><path d="M6.5 10.5V19h11v-8.5"></path></svg></span>Hogar</button>
+      <button type="button" data-category-pill="sports" aria-pressed="false"><span class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"></circle><path d="M12 4c2.4 2.2 3.6 4.8 3.6 8s-1.2 5.8-3.6 8M12 4c-2.4 2.2-3.6 4.8-3.6 8s1.2 5.8 3.6 8M4.4 9.2h15.2M4.4 14.8h15.2"></path></svg></span>Deporte</button>
+      <button type="button" data-category-pill="beauty" aria-pressed="false"><span class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 8h6v11H9z"></path><path d="M10 8V6.2A2 2 0 0 1 12 4a2 2 0 0 1 2 2.2V8"></path><path d="M9 12h6"></path></svg></span>Belleza</button>
+      <button type="button" data-category-pill="fashion" aria-pressed="false"><span class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5.2a1.6 1.6 0 1 1 1.6 1.6"></path><path d="M4.5 16.5 12 8.8l7.5 7.7"></path><path d="M6.2 16.5h11.6"></path></svg></span>Moda</button>
+      <button type="button" data-category-pill="other" aria-pressed="false"><span class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="10" width="16" height="10" rx="1.4"></rect><path d="M12 10v10M4 13.5h16"></path><path d="M12 10c-2.4-3.4-5.6-3.2-5.6-1.2S9.4 10 12 10c2.6 0 5.6-.2 5.6-1.2S14.4 6.6 12 10z"></path></svg></span>Otros</button>
+    </div>
+    </div>
+    <div class="trust-strip">
+      <div class="trust-items">
+        <div class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3.5 5 6.2v5.3c0 4.2 2.8 7.2 7 8.5 4.2-1.3 7-4.3 7-8.5V6.2z"/><path d="m8.8 12 2.1 2.1 4.3-4.4"/></svg><div><strong>Precios verificados</strong><span>Directo del feed de tienda</span></div></div>
+        <div class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 13l4-4"/><path d="M8.5 15.5l-1 1a3.2 3.2 0 0 1-4.5-4.5l2.2-2.2a3.2 3.2 0 0 1 4.5 0"/><path d="M15.5 8.5l1-1a3.2 3.2 0 0 1 4.5 4.5l-2.2 2.2a3.2 3.2 0 0 1-4.5 0"/></svg><div><strong>Compra en la tienda</strong><span>Enlace directo y transparente</span></div></div>
+        <div class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.4 2.6 3.6 5.3 3.6 8s-1.2 5.4-3.6 8c-2.4-2.6-3.6-5.3-3.6-8S9.6 6.6 12 4z"/></svg><div><strong>Mercados separados</strong><span>ES y US sin mezclar divisas</span></div></div>
+        <div class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12.5 9.2 17 19 7"/></svg><div><strong>Sin precios inventados</strong><span>Solo descuentos reales</span></div></div>
+      </div>
+      <button class="trust-cta" type="button" data-show-deals><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2 13.7 8h5.1l-4.1 3 1.6 4.9L12 13.8 7.7 15.9 9.3 11 5.2 8h5.1z"/></svg>Explorar ofertas &gt;</button>
+    </div>
+    <div class="deal-spotlight" data-deal-spotlight hidden></div>
+    <p class="catalog-foot">Algunos enlaces son de afiliado. La tienda confirma el precio final, el stock y el envío. Si un dato no está verificado, no lo damos como cierto.</p>
+    <noscript><p>El catálogo web requiere JavaScript.</p></noscript>
+  </div>
+</section>
+<section class="deals-section" data-deals-section hidden>
+  <div class="wrap">
+    <div class="deals-head"><h2>🔥 Mejores ofertas del día</h2><a class="deals-more" href="#catalog-results">Ver todas las ofertas →</a></div>
+    <ul class="deals-grid" data-deals-results></ul>
+  </div>
+</section>
+<section class="partner-strip" data-partner-strip>
+  <div class="wrap">
+    <div class="deals-head"><h2>Marcas Destacadas · Publicidad</h2></div>
+    <div class="partner-grid" data-partner-grid></div>
   </div>
 </section>
 <section class="section catalog-results" id="catalog-results" aria-labelledby="catalog-results-title" hidden>
-  <div class="wrap">
-    <div class="market-section-head">
-      <div><p class="market-section-kicker">ALVENOOK / 01</p><h2 id="catalog-results-title">Todo el catálogo</h2></div>
-      <p class="market-assurance">Los precios, el stock y el envío los confirma la tienda. Si un dato no está verificado, no lo damos como cierto.</p>
+  <div class="wrap catalog-layout">
+    <aside class="catalog-sidebar" data-filter-drawer>
+      <div class="catalog-tools" data-catalog-tools hidden>
+        <select class="visually-hidden" data-category id="catalog-category"><option value="">Todas las categorías</option></select>
+        <select class="visually-hidden" data-store id="catalog-store"><option value="">Todas las tiendas</option></select>
+      </div>
+      <h3>Categoría</h3>
+      <div class="filter-list" data-filter-categories></div>
+      <h3>Tienda</h3>
+      <div class="filter-list" data-filter-stores></div>
+      <h3>Precio</h3>
+      <div class="price-list">
+        <label><input type="radio" name="price-band" data-price-band value="" checked> <span data-price-label>Cualquier precio</span></label>
+        <label><input type="radio" name="price-band" data-price-band value="0-50"> <span data-price-label>Hasta 50 €</span></label>
+        <label><input type="radio" name="price-band" data-price-band value="50-200"> <span data-price-label>50 € – 200 €</span></label>
+        <label><input type="radio" name="price-band" data-price-band value="200-500"> <span data-price-label>200 € – 500 €</span></label>
+        <label><input type="radio" name="price-band" data-price-band value="500+"> <span data-price-label>Más de 500 €</span></label>
+      </div>
+      <h3>Descuento mínimo</h3>
+      <label class="discount-filter">
+        <select data-min-discount aria-label="Descuento mínimo">
+          <option value="">Todos</option>
+          <option value="20">≥ 20%</option>
+          <option value="35">≥ 35%</option>
+          <option value="50">≥ 50%</option>
+        </select>
+      </label>
+      <label class="stock-filter deals-toggle" data-stock-filter hidden><input type="checkbox" data-stock-only> Solo con stock confirmado</label>
+      <h3>Ofertas</h3>
+      <label class="deals-toggle"><input type="checkbox" data-deals-only> Solo ofertas con descuento</label>
+      <button class="catalog-clear" type="button" data-catalog-clear hidden>Limpiar filtros</button>
+      <div class="sidebar-ad" data-sidebar-ad></div>
+    </aside>
+    <div class="catalog-main">
+      <div class="catalog-main-head">
+        <h2 id="catalog-results-title">Catálogo</h2>
+        <button class="filter-toggle" type="button" data-filter-toggle aria-expanded="false">Filtros</button>
+        <label class="catalog-sort">Ordenar por
+          <select data-order id="catalog-order"><option value="">Más relevantes</option><option value="price-asc">Menor precio</option><option value="discount-desc">Mayor descuento</option><option value="price-desc">Mayor precio</option></select>
+        </label>
+      </div>
+      <p class="market-status" data-catalog-status role="status" aria-live="polite"></p>
+      <p class="market-assurance">Publicidad · Algunos enlaces son de afiliado. La tienda confirma el precio final, el stock y el envío.</p>
+      <div class="filter-chips" data-filter-chips hidden></div>
+      <div class="catalog-empty" data-catalog-empty hidden></div>
+      <ul class="catalog-grid" data-catalog-results></ul>
+      <button class="catalog-button catalog-more" type="button" data-catalog-more hidden></button>
     </div>
-    <div class="catalog-tools" data-catalog-tools hidden>
-      <div><label for="catalog-category">Categoría</label><select data-category id="catalog-category"><option value="">Todas las categorías</option></select></div>
-      <div><label for="catalog-store">Tienda</label><select data-store id="catalog-store"><option value="">Todas las tiendas</option></select></div>
-      <div><label for="catalog-order">Orden</label><select data-order id="catalog-order"><option value="">Más relevantes</option><option value="name">Nombre: A–Z</option></select></div>
-    </div>
-    <p class="market-status" data-catalog-status role="status" aria-live="polite"></p>
-    <ul class="catalog-grid" data-catalog-results></ul>
-    <button class="catalog-button catalog-more" type="button" data-catalog-more hidden></button>
   </div>
 </section>
 <section class="section" id="how">
+  <p id="metodologia" class="market-assurance">Cómo actualizamos precios y mercados: cada ficha sale del feed de la tienda y del mercado elegido. Un precio anterior solo aparece si la tienda lo indica.</p>
   <div class="wrap">
     <div class="section-head">
       <h2>Cómo funciona</h2>
@@ -140,7 +210,7 @@
       <h2>Guías para comprar con criterio</h2>
       <p>Textos para leer una oferta, usar el historial y conocer tus derechos en España. Sin precios, cupones ni rankings de tiendas.</p>
     </div>
-    <div class="guide-grid"><a class="card guide-card" href="guias/saber-si-una-oferta-es-descuento/"><p class="kicker">Ofertas</p><h3>Cómo saber si una oferta es de verdad un descuento</h3><p>Cómo leer un precio tachado en España: el precio anterior de treinta días, el producto idéntico y el coste total con envío.</p></a><a class="card guide-card" href="guias/como-usar-el-historial-de-precios/"><p class="kicker">Precios</p><h3>Cómo usar el historial de precios antes de comprar</h3><p>Qué se puede concluir de una gráfica de precios, qué no demuestra y cómo usarla sin mezclar variantes ni vendedores.</p></a><a class="card guide-card" href="guias/black-friday-y-rebajas-en-espana/"><p class="kicker">Temporadas</p><h3>Black Friday y rebajas en España</h3><p>Qué es costumbre y qué es ley en las rebajas y en Black Friday, y qué derechos de devolución siguen vigentes.</p></a><a class="card guide-card" href="guias/comprar-electronica-online-en-espana/"><p class="kicker">Electrónica</p><h3>Cómo comprar electrónica online con seguridad en España</h3><p>Cómo identificar al vendedor, cerrar el precio con envío e importación y reclamar si el aparato no llega o no es conforme.</p></a><a class="card guide-card" href="guias/devoluciones-y-garantia-en-espana/"><p class="kicker">Derechos</p><h3>Devoluciones y garantía al comprar en España</h3><p>Diferencia entre los 14 días de desistimiento y la garantía legal de 3 años, con excepciones, segunda mano y tienda física.</p></a><a class="card guide-card" href="guias/elegir-portatil-para-estudiantes/"><p class="kicker">Estudio</p><h3>Cómo elegir un portátil para estudiar</h3><p>Qué mirar en pantalla, memoria, disco, puertos y batería, y qué responde el vendedor en España. Sin modelos ni precios.</p></a><a class="card guide-card" href="guias/elegir-zapatillas-de-running/"><p class="kicker">Deporte</p><h3>Cómo elegir zapatillas de running</h3><p>Horma, suelo y amortiguación, cuándo cambiar de par y cómo probarlas sin perder el derecho a devolverlas.</p></a><a class="card guide-card" href="guias/elegir-robot-aspirador/"><p class="kicker">Casa</p><h3>Cómo elegir un robot aspirador</h3><p>Qué medir en casa antes de fiarte de la ficha: altura, umbrales, alfombras, mapa, consumibles y devolución.</p></a><a class="card guide-card" href="guias/ahorrar-en-la-compra-online/"><p class="kicker">Supermercado</p><h3>Cómo ahorrar en el supermercado online</h3><p>Precio por unidad de medida, envío, sustituciones y fechas cortas: cómo bajar el ticket sin perseguir cupones.</p></a><a class="card guide-card" href="guias/como-funcionan-las-alertas-de-precio/"><p class="kicker">Alertas</p><h3>Cómo funcionan las alertas de precio</h3><p>Qué hace una alerta en Alvenook, cómo elegir el umbral y qué comprobar en la tienda cuando llega el aviso.</p></a></div>
+    <div class="guide-grid"><a class="card guide-card" href="guias/saber-si-una-oferta-es-descuento/"><p class="kicker">Ofertas</p><h3>Cómo saber si una oferta es de verdad un descuento</h3><p>Cómo leer un precio tachado en España: el precio anterior de treinta días, el producto idéntico y el coste total con envío.</p></a><span aria-hidden="true"> · </span><a class="card guide-card" href="guias/como-usar-el-historial-de-precios/"><p class="kicker">Precios</p><h3>Cómo usar el historial de precios antes de comprar</h3><p>Qué se puede concluir de una gráfica de precios, qué no demuestra y cómo usarla sin mezclar variantes ni vendedores.</p></a><span aria-hidden="true"> · </span><a class="card guide-card" href="guias/black-friday-y-rebajas-en-espana/"><p class="kicker">Temporadas</p><h3>Black Friday y rebajas en España</h3><p>Qué es costumbre y qué es ley en las rebajas y en Black Friday, y qué derechos de devolución siguen vigentes.</p></a><span aria-hidden="true"> · </span><a class="card guide-card" href="guias/comprar-electronica-online-en-espana/"><p class="kicker">Electrónica</p><h3>Cómo comprar electrónica online con seguridad en España</h3><p>Cómo identificar al vendedor, cerrar el precio con envío e importación y reclamar si el aparato no llega o no es conforme.</p></a><span aria-hidden="true"> · </span><a class="card guide-card" href="guias/devoluciones-y-garantia-en-espana/"><p class="kicker">Derechos</p><h3>Devoluciones y garantía al comprar en España</h3><p>Diferencia entre los 14 días de desistimiento y la garantía legal de 3 años, con excepciones, segunda mano y tienda física.</p></a><span aria-hidden="true"> · </span><a class="card guide-card" href="guias/elegir-portatil-para-estudiantes/"><p class="kicker">Estudio</p><h3>Cómo elegir un portátil para estudiar</h3><p>Qué mirar en pantalla, memoria, disco, puertos y batería, y qué responde el vendedor en España. Sin modelos ni precios.</p></a><span aria-hidden="true"> · </span><a class="card guide-card" href="guias/elegir-zapatillas-de-running/"><p class="kicker">Deporte</p><h3>Cómo elegir zapatillas de running</h3><p>Horma, suelo y amortiguación, cuándo cambiar de par y cómo probarlas sin perder el derecho a devolverlas.</p></a><span aria-hidden="true"> · </span><a class="card guide-card" href="guias/elegir-robot-aspirador/"><p class="kicker">Casa</p><h3>Cómo elegir un robot aspirador</h3><p>Qué medir en casa antes de fiarte de la ficha: altura, umbrales, alfombras, mapa, consumibles y devolución.</p></a><span aria-hidden="true"> · </span><a class="card guide-card" href="guias/ahorrar-en-la-compra-online/"><p class="kicker">Supermercado</p><h3>Cómo ahorrar en el supermercado online</h3><p>Precio por unidad de medida, envío, sustituciones y fechas cortas: cómo bajar el ticket sin perseguir cupones.</p></a><span aria-hidden="true"> · </span><a class="card guide-card" href="guias/como-funcionan-las-alertas-de-precio/"><p class="kicker">Alertas</p><h3>Cómo funcionan las alertas de precio</h3><p>Qué hace una alerta en Alvenook, cómo elegir el umbral y qué comprobar en la tienda cuando llega el aviso.</p></a></div>
     <p class="section-more"><a class="link-btn" href="guias/">Ver todas las guías</a></p>
   </div>
 </section>
@@ -165,6 +235,20 @@
   </div>
 </section>
 
+<section class="promo-row wrap" aria-label="Más sobre Alvenook">
+  <a class="promo-card dark" href="#catalog-results" data-show-deals>
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="14" y="26" width="36" height="26" rx="4" fill="#A3E635"/><path d="M14 34h36" stroke="#052E16" stroke-width="3"/><path d="M32 26v26" stroke="#052E16" stroke-width="3"/><path d="M32 26c-8-10-16-8-16-2s8 6 16 2c8 4 16 2 16-2s-8-8-16 2z" fill="#84CC16"/></svg>
+    <div><h2>Ofertas destacadas</h2><p>Descuentos reales verificados hoy</p><span class="promo-btn">Ver ofertas →</span></div>
+  </a>
+  <a class="promo-card light" href="guias/">
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="18" stroke="#15803D" stroke-width="3"/><path d="M14 32h36M32 14c6 6 9 12 9 18s-3 12-9 18c-6-6-9-12-9-18s3-12 9-18z" stroke="#15803D" stroke-width="3"/></svg>
+    <div><h2>Compara por mercado</h2><p>Precios locales en EUR o USD sin mezclar divisas</p><span class="promo-btn">Ver guías →</span></div>
+  </a>
+  <a class="promo-card dark" href="afiliados/">
+    <svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M18 34c4-8 10-10 14-6l4 4" stroke="#A3E635" stroke-width="3" stroke-linecap="round"/><path d="M46 30c-4-8-10-10-14-6l-4 4" stroke="#A3E635" stroke-width="3" stroke-linecap="round"/><path d="M22 38h20" stroke="#A3E635" stroke-width="3" stroke-linecap="round"/></svg>
+    <div><h2>Transparencia y afiliados</h2><p>Cómo funciona Alvenook y nuestros enlaces</p><span class="promo-btn">Saber más →</span></div>
+  </a>
+</section>
 </main>
 <footer class="site-footer">
   <div class="wrap">
@@ -179,18 +263,19 @@
         <p><a href="mailto:legal@alvenook.com">legal@alvenook.com</a><br><a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a></p>
       </div>
       <div>
-        <h2>Guías</h2>
-        <ul class="footer-links dense"><li><a href="guias/">Todas las guías</a></li><li><a href="guias/saber-si-una-oferta-es-descuento/">Cómo saber si una oferta es de verdad un descuento</a></li><li><a href="guias/como-usar-el-historial-de-precios/">Cómo usar el historial de precios antes de comprar</a></li><li><a href="guias/black-friday-y-rebajas-en-espana/">Black Friday y rebajas en España</a></li><li><a href="guias/comprar-electronica-online-en-espana/">Cómo comprar electrónica online con seguridad en España</a></li><li><a href="guias/devoluciones-y-garantia-en-espana/">Devoluciones y garantía al comprar en España</a></li><li><a href="guias/elegir-portatil-para-estudiantes/">Cómo elegir un portátil para estudiar</a></li><li><a href="guias/elegir-zapatillas-de-running/">Cómo elegir zapatillas de running</a></li><li><a href="guias/elegir-robot-aspirador/">Cómo elegir un robot aspirador</a></li><li><a href="guias/ahorrar-en-la-compra-online/">Cómo ahorrar en el supermercado online</a></li><li><a href="guias/como-funcionan-las-alertas-de-precio/">Cómo funcionan las alertas de precio</a></li></ul>
+        <h2>Explorar</h2>
+        <ul class="footer-links"><li><a href="#catalog">Catálogo</a></li><li><a href="guias/">Guías</a></li><li><a href="./#how">Cómo funciona</a></li><li><a href="#metodologia">Cómo actualizamos precios y mercados</a></li></ul>
       </div>
       <div>
-        <h2>El sitio</h2>
-        <ul class="footer-links"><li><a href="sobre-nosotros/">Sobre nosotros</a></li><li><a href="contacto/">Contacto</a></li><li><a href="./#how">Cómo funciona</a></li><li><a href="./#features">Funciones</a></li><li><a href="./#faq">Preguntas</a></li></ul>
+        <h2>Empresa y Transparencia</h2>
+        <ul class="footer-links"><li><a href="sobre-nosotros/">Sobre nosotros</a></li><li><a href="afiliados/">Afiliados</a></li><li><a href="contacto/">Contacto</a></li></ul>
       </div>
       <div>
-        <h2>Legal</h2>
-        <ul class="footer-links"><li><a href="privacidad/">Privacidad</a></li><li><a href="terminos/">Condiciones de uso</a></li><li><a href="afiliados/">Aviso de afiliados</a></li><li><a href="eliminar-cuenta/">Eliminar cuenta</a></li></ul>
+        <h2>Legal y Privacidad</h2>
+        <ul class="footer-links"><li><a href="aviso-legal/">Aviso Legal</a></li><li><a href="privacidad/">Política de Privacidad</a></li><li><a href="cookies/">Política de Cookies</a></li><li><a href="terminos/">Condiciones de uso</a></li><li><a href="eliminar-cuenta/">Eliminar cuenta</a></li></ul>
       </div>
     </div>
+    <div class="footer-langs"><p>Idioma</p><nav class="langs" aria-label="Idioma"><a href="./" hreflang="es" lang="es" aria-current="true">ES<span class="visually-hidden">, Español</span></a><span aria-hidden="true"> · </span><a href="en/" hreflang="en" lang="en">EN<span class="visually-hidden">, English</span></a><span aria-hidden="true"> · </span><a href="fr/" hreflang="fr" lang="fr">FR<span class="visually-hidden">, Français</span></a><span aria-hidden="true"> · </span><a href="ar/" hreflang="ar" lang="ar">AR<span class="visually-hidden">, العربية</span></a></nav></div>
     <p class="fine">© 2026 Alvenook</p>
   </div>
 </footer>
