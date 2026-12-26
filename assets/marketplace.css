@@ -232,9 +232,9 @@
   box-shadow: -12px 0 30px rgba(15,23,42,0.16);
 }
 [dir="rtl"] .account-panel { box-shadow: 12px 0 30px rgba(15,23,42,0.16); }
-.account-panel-head, .account-tabs { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.account-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
 .account-panel-head h2 { margin: 0; font-size: 1.2rem; }
-.account-panel-head button, .account-tabs button, .account-signed button, .fav-item button {
+.account-panel-head button, .account-tabs button, .drawer-tabs button, .account-signed button, .fav-item button {
   border: 1px solid #E5E7EB;
   background: #fff;
   border-radius: 999px;
@@ -244,9 +244,29 @@
   font-weight: 700;
   cursor: pointer;
 }
-.account-tabs { margin: 0.9rem 0; }
-.account-tabs button[aria-pressed="true"] { background: #15803D; color: #fff; border-color: #15803D; }
+.account-tabs,
+.drawer-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: #F1F5F9;
+  border-radius: 999px;
+  margin: 0.9rem 0;
+}
+.account-tabs button,
+.drawer-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  border-color: transparent;
+  background: transparent;
+}
+.account-tabs button[aria-pressed="true"],
+.drawer-tabs button[aria-pressed="true"] { background: #15803D; color: #fff; border-color: #15803D; }
 .drawer-note, .drawer-empty { color: #6B7280; font-size: 0.86rem; }
+.drawer-note { margin-bottom: 1rem; }
 .account-panel form { display: grid; gap: 0.7rem; }
 .account-panel label { display: grid; gap: 0.25rem; font-size: 0.82rem; font-weight: 700; }
 .account-panel input, .account-panel select {
