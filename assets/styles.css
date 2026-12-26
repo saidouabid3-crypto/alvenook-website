@@ -343,6 +343,22 @@ h1 {
   letter-spacing: -0.015em;
   text-decoration: none;
 }
+.soon:hover,
+.soon:focus,
+.soon:focus-visible,
+.link-btn:hover,
+.link-btn:focus,
+.link-btn:focus-visible,
+.btn,
+.btn:hover,
+.btn:focus,
+.btn:focus-visible,
+a.card-cta,
+a.card-cta:hover,
+a.card-cta:focus,
+a.card-cta:focus-visible {
+  text-decoration: none;
+}
 
 .soon {
   margin: 0;

@@ -28,6 +28,11 @@
   text-decoration: none;
   cursor: pointer;
 }
+.catalog-button:hover,
+.catalog-button:focus,
+.catalog-button:focus-visible {
+  text-decoration: none;
+}
 .catalog-results { scroll-margin-top: 5.5rem; }
 .catalog-grid {
   padding: 0;
@@ -36,10 +41,17 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 1.15rem 0.9rem;
 }
-.catalog-card { min-inline-size: 0; position: relative; }
+.catalog-card {
+  min-inline-size: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
 .catalog-card-link {
   display: flex;
   flex-direction: column;
+  flex: 1;
   gap: 0.4rem;
   color: inherit;
   text-decoration: none;

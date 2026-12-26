@@ -708,6 +708,9 @@ body.drawer-open { overflow: hidden; }
 
 .marketplace-home .catalog-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .marketplace-home .catalog-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   background: #fff;
   border: 1px solid #E5E7EB;
   border-radius: 18px;
@@ -715,7 +718,12 @@ body.drawer-open { overflow: hidden; }
   padding: 0.7rem;
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
-.catalog-card-link { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.catalog-card-link {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
 .marketplace-home .catalog-card:hover {
   transform: translateY(-4px);
   border-color: #86EFAC;
@@ -738,7 +746,7 @@ body.drawer-open { overflow: hidden; }
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.4rem;
-  margin-top: 0.4rem;
+  margin-top: auto;
   align-items: center;
 }
 .catalog-details {
@@ -752,6 +760,7 @@ body.drawer-open { overflow: hidden; }
   font-size: 0.78rem;
   font-weight: 750;
   cursor: pointer;
+  text-decoration: none;
 }
 .catalog-photo img { transition: transform 0.2s ease; }
 .catalog-art { color: #6B7280; }
@@ -775,13 +784,49 @@ body.drawer-open { overflow: hidden; }
   justify-content: center;
   min-height: 38px;
   margin-top: 0.35rem;
+  padding: 0.3rem 0.55rem;
   border-radius: 999px;
   background: #15803D;
   color: #fff;
   font-size: 0.82rem;
   font-weight: 750;
+  text-decoration: none;
 }
 .catalog-card-link:hover .catalog-cta { background: #166534; }
+a.catalog-cta,
+a.catalog-cta:hover,
+a.catalog-cta:focus,
+a.catalog-cta:focus-visible,
+a.card-cta,
+a.card-cta:hover,
+a.card-cta:focus,
+a.card-cta:focus-visible,
+.btn,
+.btn:hover,
+.btn:focus,
+.btn:focus-visible,
+.catalog-button,
+.catalog-button:hover,
+.catalog-button:focus,
+.catalog-button:focus-visible,
+.catalog-details,
+.catalog-details:hover,
+.catalog-details:focus,
+.catalog-details:focus-visible,
+.link-btn,
+.link-btn:hover,
+.link-btn:focus,
+.link-btn:focus-visible,
+.trust-cta,
+.trust-cta:hover,
+.trust-cta:focus,
+.trust-cta:focus-visible,
+.partner-cta,
+.partner-cta:hover,
+.partner-cta:focus,
+.partner-cta:focus-visible {
+  text-decoration: none;
+}
 .catalog-skeleton .skel-block,
 .catalog-skeleton .skel-line {
   background: linear-gradient(90deg, #eef0f3 0%, #f7f8fa 50%, #eef0f3 100%);
@@ -905,6 +950,41 @@ body.drawer-open { overflow: hidden; }
   .trust-items { grid-template-columns: 1fr; }
   .trust-cta { width: 100%; justify-content: center; }
   .deals-head h2 { font-size: 1.15rem; }
+}
+
+@media (max-width: 640px) {
+  .card-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .card-actions .catalog-cta,
+  .card-actions .catalog-details,
+  .card-actions a.card-cta,
+  .card-actions .btn {
+    width: 100%;
+    justify-content: center;
+    white-space: nowrap;
+    overflow: visible;
+    text-decoration: none;
+  }
+  .card-actions .catalog-cta {
+    margin-top: 0;
+    padding-inline: 0.4rem;
+    font-size: 0.76rem;
+  }
+  .card-actions .catalog-details {
+    padding-inline: 0.4rem;
+  }
+  .catalog-store-badge {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    padding: 0.1rem 0.38rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .catalog-card-title,
