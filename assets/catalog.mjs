@@ -1135,7 +1135,7 @@ function mountAccountUi() {
   drawer.innerHTML=`<div class="account-backdrop" data-close-drawer></div>
     <aside class="account-panel" role="dialog" aria-modal="true" aria-labelledby="account-drawer-title">
       <div class="account-panel-head"><h2 id="account-drawer-title">${t.account}</h2><button type="button" data-close-drawer aria-label="${t.close}">×</button></div>
-      <div class="account-tabs">
+      <div class="account-tabs drawer-tabs">
         <button type="button" data-drawer-tab="account" aria-pressed="true">${t.account}</button>
         <button type="button" data-drawer-tab="favorites" aria-pressed="false">${t.favorites}</button>
       </div>
