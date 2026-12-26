@@ -66,7 +66,7 @@
   border-radius: 16px;
   background: #F5F6F8;
   overflow: hidden;
-  padding: 16px;
+  padding: 12px;
 }
 .catalog-photo img {
   max-inline-size: 100%;
@@ -74,6 +74,8 @@
   inline-size: auto;
   block-size: auto;
   object-fit: contain;
+  object-position: center;
+  border-radius: 8px;
   mix-blend-mode: multiply;
 }
 .catalog-price-row {

@@ -719,13 +719,13 @@ input[type="search"] {
 select {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='none' stroke='%235E675F' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M1.2 1.4 6 6.2 10.8 1.4'/></svg>");
   background-repeat: no-repeat;
-  background-position: right 0.75rem center;
+  background-position: right 10px center;
   background-size: 12px 8px;
-  padding-inline-end: 2rem;
+  padding-inline-end: 28px;
 }
 
 [dir="rtl"] select {
-  background-position: left 0.75rem center;
+  background-position: left 10px center;
 }
 
 @media (min-width: 720px) {

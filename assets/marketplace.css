@@ -19,10 +19,13 @@
 }
 .marketplace-home .header-market select {
   min-block-size: 36px;
+  min-inline-size: 7.4rem;
   border: 1px solid var(--line);
   border-radius: 999px;
   background-color: #fff;
-  padding: 0.3rem 1.9rem 0.3rem 0.8rem;
+  padding-block: 0.3rem;
+  padding-inline-start: 0.8rem;
+  padding-inline-end: 28px;
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -117,7 +120,11 @@
   margin: 1.15rem 0 0.35rem;
   overflow-x: auto;
   padding-block: 0.2rem 0.4rem;
+  padding-inline-end: 16px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
+.category-icons::-webkit-scrollbar { display: none; }
 .category-icons button {
   appearance: none;
   border: 0;
@@ -200,6 +207,18 @@
   max-height: 220px;
   overflow: auto;
 }
+.filter-list[data-filter-stores] {
+  max-height: 196px;
+  padding-bottom: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: #C5CAD3 transparent;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%);
+}
+.filter-list[data-filter-stores]::-webkit-scrollbar { width: 6px; }
+.filter-list[data-filter-stores]::-webkit-scrollbar-thumb {
+  background: #C5CAD3;
+  border-radius: 999px;
+}
 .filter-list button,
 .price-list label,
 .deals-toggle {
@@ -238,8 +257,10 @@
   min-height: 38px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fff;
-  padding: 0.3rem 1.9rem 0.3rem 0.65rem;
+  background-color: #fff;
+  padding-block: 0.3rem;
+  padding-inline-start: 0.65rem;
+  padding-inline-end: 28px;
   font: inherit;
   font-size: 0.84rem;
 }

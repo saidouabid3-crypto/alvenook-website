@@ -43,7 +43,8 @@ export function catalogDiscount(current, oldPrice) {
   return pct>=1 && pct<=90 ? pct : null;
 }
 export function formatPrice(n, currency, language) {
-  try { return new Intl.NumberFormat(language==='ar'?'ar-u-nu-latn':language,{style:'currency',currency,currencyDisplay:'narrowSymbol'}).format(n); }
+  const locale=language==='ar'?'ar-u-nu-latn':language==='es'?'es-ES':language==='fr'?'fr-FR':language==='en'?'en-GB':language;
+  try { return new Intl.NumberFormat(locale,{style:'currency',currency,currencyDisplay:'narrowSymbol',useGrouping:true}).format(n); }
   catch { return n.toFixed(2)+' '+currency; }
 }
 export function normalize(s) {
@@ -173,10 +174,10 @@ const partialCopy={
   ar:'تعذّر تحميل بعض النتائج. أعد البحث لتحميل باقي الكتالوغ.'
 };
 const snapshotCopy={
-  es:['Vista previa del catálogo, actualizada','Confirmando el catálogo en directo…','No se pudo actualizar. Puedes volver a buscar.'],
-  en:['Catalog preview, updated','Checking the live catalog…','Could not refresh. Search again to retry.'],
-  fr:['Aperçu du catalogue, actualisé','Vérification du catalogue en direct…','Actualisation indisponible. Relancez la recherche.'],
-  ar:['معاينة الكتالوغ، آخر تحديث','جارٍ فحص الكتالوغ المباشر…','تعذّر التحديث. أعد البحث للمحاولة مجدداً.']
+  es:['Catálogo actualizado','Catálogo actualizado','Catálogo actualizado'],
+  en:['Catalog updated','Catalog updated','Catalog updated'],
+  fr:['Catalogue actualisé','Catalogue actualisé','Catalogue actualisé'],
+  ar:['تم تحديث الكتالوغ','تم تحديث الكتالوغ','تم تحديث الكتالوغ']
 };
 export function readSnapshot(data, market, query, now=Date.now()) {
   if (!Object.hasOwn(currencies,market) || data?.schema!==1 || data.market!==market ||
@@ -433,8 +434,8 @@ function mount() {
       if(id!==sequence || gotLive || !preview) return;
       fallbackRows=preview.rows; loadedMarket=selected;
       setSource(matchQuery(preview.rows,q));
-      previewLabel=previewT[0]+' '+clock.format(preview.stamp)+' · '+currencies[selected]+'. ';
-      setNotice(sourceRows.length ? previewLabel+previewT[1] : t[2]);
+      previewLabel=previewT[0]+' '+clock.format(preview.stamp)+' · '+currencies[selected];
+      setNotice(sourceRows.length ? previewLabel : t[2]);
       section.setAttribute('aria-busy','false');
       render();
     }).catch(()=>{});
@@ -470,7 +471,7 @@ function mount() {
     } catch {
       await showPreview;
       if(id===sequence) {
-        setNotice(fallbackRows ? (sourceRows.length ? previewLabel+previewT[2] : t[2]) : t[1]);
+        setNotice(fallbackRows ? (sourceRows.length ? previewLabel : t[2]) : t[1]);
         if(!rows.length) { list.replaceChildren(); showEmpty(fallbackRows ? t[2] : t[1]); }
       }
     }

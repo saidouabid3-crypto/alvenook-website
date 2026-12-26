@@ -1,7 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {cleanLink,normalize,selectOffers} from '../assets/catalog.mjs';
+import {cleanLink,normalize,selectOffers,formatPrice} from '../assets/catalog.mjs';
 const es={name:'OPPO Reno 13 Pro',store:'OPPO',brand:'OPPO',countryCode:'es',availableCountries:['es'],currency:'EUR',normalizedCurrency:'EUR',publicVisible:true,visibleToUsers:true,admissionStatus:'approved',status:'active',isExpired:false,affiliateUrl:'https://example.com/reno',newPrice:100,priceAccuracy:'estimated'};
+test('formats Spanish prices with thousands grouping',()=>{
+  assert.match(formatPrice(1399,'EUR','es'), /1\.399/);
+  assert.match(formatPrice(1474.97,'EUR','es'), /1\.474,97/);
+});
 test('matches exact market, search words and carries the image and the feed price flagged as approximate',()=>{
   assert.deepEqual(selectOffers([es],'es','reno pró'),[{name:es.name,store:es.store,link:es.affiliateUrl,price:100,approx:true}]);
   const rich={...es,image:'https://cdn.example.com/a.png',images:['http://insecure.example.com/b.png'],priceAccuracy:'live'};
