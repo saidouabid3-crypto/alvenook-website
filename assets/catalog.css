@@ -63,8 +63,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 16px;
-  background: #F5F6F8;
+  border-radius: 14px;
+  background: #F8FAFC;
   overflow: hidden;
   padding: 12px;
 }
@@ -86,9 +86,9 @@
 }
 .catalog-price {
   margin: 0;
-  color: #0B1117;
-  font-size: 16px;
-  font-weight: 750;
+  color: #15803D;
+  font-size: 18px;
+  font-weight: 800;
   letter-spacing: -0.03em;
 }
 .catalog-old-price {
@@ -113,11 +113,12 @@
   min-height: 22px;
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
-  background: #FFE4E6;
-  color: #BE123C;
+  background: #EF4444;
+  color: #fff;
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 800;
 }
+.catalog-discount > span { unicode-bidi: isolate; }
 .catalog-more { margin-block-start: 1.1rem; }
 .catalog-form[hidden],
 .catalog-results[hidden],
