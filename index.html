@@ -45,7 +45,7 @@
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="logo" href="./"><img src="assets/logo-96.png" width="36" height="36" alt="" decoding="async"><span class="word">Alvenook</span></a>
-    <nav class="primary-nav" id="site-nav" aria-label="Principal"><ul><li><a href="./" class="market-nav-active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M7 10.8V19h10v-8.2"/></svg>Inicio</a></li><li><a href="#catalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.3"/><rect x="13" y="4" width="7" height="7" rx="1.3"/><rect x="4" y="13" width="7" height="7" rx="1.3"/><rect x="13" y="13" width="7" height="7" rx="1.3"/></svg>Explorar</a></li><li><a href="guias/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5.5h6.5A2.5 2.5 0 0 1 14 8v11H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M19 5.5h-6.5A2.5 2.5 0 0 0 10 8v11h6.5A2.5 2.5 0 0 1 19 21.5z"/></svg>Guías</a></li><li><a href="sobre-nosotros/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c1.2-3.2 3.4-4.8 6.5-4.8S17.3 15.8 18.5 19"/></svg>Sobre nosotros</a></li><li><a href="afiliados/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 12h8"/><path d="M7 8.5 4.8 12 7 15.5"/><path d="M17 8.5 19.2 12 17 15.5"/></svg>Afiliados</a></li><li><a href="contacto/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="m5 8 7 5 7-5"/></svg>Contacto</a></li></ul></nav>
+    <nav class="primary-nav" id="site-nav" aria-label="Principal"><ul><li><a href="./" class="market-nav-active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M7 10.8V19h10v-8.2"/></svg>Inicio</a></li><li><a href="#catalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.3"/><rect x="13" y="4" width="7" height="7" rx="1.3"/><rect x="4" y="13" width="7" height="7" rx="1.3"/><rect x="13" y="13" width="7" height="7" rx="1.3"/></svg>Explorar</a></li><li><a href="guias/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5.5h6.5A2.5 2.5 0 0 1 14 8v11H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M19 5.5h-6.5A2.5 2.5 0 0 0 10 8v11h6.5A2.5 2.5 0 0 1 19 21.5z"/></svg>Guías</a></li><li class="nav-secondary"><a href="sobre-nosotros/">Sobre nosotros</a></li><li class="nav-secondary"><a href="afiliados/">Afiliados</a></li><li class="nav-secondary"><a href="contacto/">Contacto</a></li></ul></nav>
     <div class="sticky-search" data-sticky-search><label class="visually-hidden" for="sticky-q">Buscar</label><input id="sticky-q" data-sticky-q type="search" dir="auto" maxlength="100" placeholder="Buscar un producto"></div>
     <div class="header-market"><svg class="market-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.4 2.6 3.6 5.3 3.6 8s-1.2 5.4-3.6 8c-2.4-2.6-3.6-5.3-3.6-8S9.6 6.6 12 4z"/></svg><label class="visually-hidden" for="catalog-market">Mercado</label><select id="catalog-market" name="market" form="catalog-search-form"><option value="es">ES · EUR</option><option value="us">US · USD</option></select></div>
     
@@ -107,7 +107,7 @@
 </section>
 <section class="partner-strip" data-partner-strip>
   <div class="wrap">
-    <div class="deals-head"><h2>Ofertas de socios · Publicidad</h2></div>
+    <div class="deals-head"><h2>Ofertas de socios · Publicidad · Algunos enlaces son de afiliado</h2></div>
     <div class="partner-grid" data-partner-grid></div>
   </div>
 </section>
@@ -126,13 +126,23 @@
       <div class="price-list">
         <label><input type="radio" name="price-band" data-price-band value="" checked> <span data-price-label>Cualquier precio</span></label>
         <label><input type="radio" name="price-band" data-price-band value="0-50"> <span data-price-label>Hasta 50 €</span></label>
-        <label><input type="radio" name="price-band" data-price-band value="50-150"> <span data-price-label>50 € – 150 €</span></label>
-        <label><input type="radio" name="price-band" data-price-band value="150-500"> <span data-price-label>150 € – 500 €</span></label>
+        <label><input type="radio" name="price-band" data-price-band value="50-200"> <span data-price-label>50 € – 200 €</span></label>
+        <label><input type="radio" name="price-band" data-price-band value="200-500"> <span data-price-label>200 € – 500 €</span></label>
         <label><input type="radio" name="price-band" data-price-band value="500+"> <span data-price-label>Más de 500 €</span></label>
       </div>
+      <h3>Descuento mínimo</h3>
+      <label class="discount-filter">
+        <select data-min-discount aria-label="Descuento mínimo">
+          <option value="">Todos</option>
+          <option value="20">≥ 20%</option>
+          <option value="35">≥ 35%</option>
+          <option value="50">≥ 50%</option>
+        </select>
+      </label>
+      <label class="stock-filter deals-toggle" data-stock-filter hidden><input type="checkbox" data-stock-only> Solo con stock confirmado</label>
       <h3>Ofertas</h3>
       <label class="deals-toggle"><input type="checkbox" data-deals-only> Solo ofertas con descuento</label>
-      <button class="catalog-clear" type="button" data-catalog-clear hidden>Quitar filtros</button>
+      <button class="catalog-clear" type="button" data-catalog-clear hidden>Limpiar filtros</button>
       <div class="sidebar-ad" data-sidebar-ad></div>
     </aside>
     <div class="catalog-main">
@@ -140,11 +150,11 @@
         <h2 id="catalog-results-title">Catálogo</h2>
         <button class="filter-toggle" type="button" data-filter-toggle aria-expanded="false">Filtros</button>
         <label class="catalog-sort">Ordenar por
-          <select data-order id="catalog-order"><option value="">Más relevantes</option><option value="name">Nombre: A–Z</option><option value="price-asc">Precio: menor a mayor</option><option value="price-desc">Precio: mayor a menor</option></select>
+          <select data-order id="catalog-order"><option value="">Más relevantes</option><option value="price-asc">Menor precio</option><option value="discount-desc">Mayor descuento</option><option value="price-desc">Mayor precio</option></select>
         </label>
       </div>
       <p class="market-status" data-catalog-status role="status" aria-live="polite"></p>
-      <p class="market-assurance">Los precios, el stock y el envío los confirma la tienda. Un precio anterior solo se muestra si viene en la ficha de la tienda.</p>
+      <p class="market-assurance">Publicidad · Algunos enlaces son de afiliado. La tienda confirma el precio final, el stock y el envío.</p>
       <div class="catalog-empty" data-catalog-empty hidden></div>
       <ul class="catalog-grid" data-catalog-results></ul>
       <button class="catalog-button catalog-more" type="button" data-catalog-more hidden></button>
@@ -152,6 +162,7 @@
   </div>
 </section>
 <section class="section" id="how">
+  <p id="metodologia" class="market-assurance">Cómo actualizamos precios y mercados: cada ficha sale del feed de la tienda y del mercado elegido. Un precio anterior solo aparece si la tienda lo indica.</p>
   <div class="wrap">
     <div class="section-head">
       <h2>Cómo funciona</h2>
@@ -258,7 +269,7 @@
       </div>
       <div>
         <h2>Legal</h2>
-        <ul class="footer-links"><li><a href="privacidad/">Privacidad</a></li><li><a href="terminos/">Condiciones de uso</a></li><li><a href="afiliados/">Aviso de afiliados</a></li><li><a href="eliminar-cuenta/">Eliminar cuenta</a></li></ul>
+        <ul class="footer-links"><li><a href="aviso-legal/">Aviso Legal</a></li><li><a href="privacidad/">Política de Privacidad</a></li><li><a href="cookies/">Política de Cookies</a></li><li><a href="terminos/">Condiciones de uso</a></li><li><a href="afiliados/">Afiliados</a></li><li><a href="#metodologia">Cómo actualizamos precios y mercados</a></li><li><a href="eliminar-cuenta/">Eliminar cuenta</a></li></ul>
       </div>
     </div>
     <div class="footer-langs"><p>Idioma</p><nav class="langs" aria-label="Idioma"><a href="./" hreflang="es" lang="es" aria-current="true">ES<span class="visually-hidden">, Español</span></a><a href="en/" hreflang="en" lang="en">EN<span class="visually-hidden">, English</span></a><a href="fr/" hreflang="fr" lang="fr">FR<span class="visually-hidden">, Français</span></a><a href="ar/" hreflang="ar" lang="ar">AR<span class="visually-hidden">, العربية</span></a></nav></div>

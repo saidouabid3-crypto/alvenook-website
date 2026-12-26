@@ -102,6 +102,32 @@ test('store and category filters can be combined; sort does not mutate the sourc
   const deals=[{name:'A',store:'A',price:40,discount:20},{name:'B',store:'A',price:80},{name:'C',store:'B',price:600,discount:10}];
   assert.deepEqual(filterCatalog(deals,'','','','es',{priceBand:'0-50'}).map(x=>x.name),['A']);
   assert.deepEqual(filterCatalog(deals,'','','','es',{dealsOnly:true}).map(x=>x.name),['A','C']);
+  const bands=[{name:'A',store:'A',price:40,discount:20},{name:'B',store:'A',price:180,discount:40},{name:'C',store:'A',price:260,discount:55},{name:'D',store:'A',price:700}];
+  assert.deepEqual(filterCatalog(bands,'','','','es',{priceBand:'50-200'}).map(x=>x.name),['B']);
+  assert.deepEqual(filterCatalog(bands,'','','','es',{priceBand:'200-500'}).map(x=>x.name),['C']);
+  assert.deepEqual(filterCatalog(bands,'','','','es',{minDiscount:35}).map(x=>x.name),['B','C']);
+  assert.deepEqual(filterCatalog(bands,'','','discount-desc','es').map(x=>x.name),['C','B','A','D']);
+  const stock=[{name:'A',store:'A',inStock:true},{name:'B',store:'A',inStock:false},{name:'C',store:'A'}];
+  assert.deepEqual(filterCatalog(stock,'','','','es',{inStockOnly:true}).map(x=>x.name),['A']);
+});
+test('favorites badge stays hidden at zero and AccountStore keeps a local price watch',async()=>{
+  const {favoriteBadgeState,catalogHasStock}=await import('../assets/catalog.mjs');
+  assert.deepEqual(favoriteBadgeState(0),{hidden:true,text:'0'});
+  assert.deepEqual(favoriteBadgeState(2),{hidden:false,text:'2'});
+  assert.equal(catalogHasStock([{name:'A'}]),false);
+  assert.equal(catalogHasStock([{name:'A',inStock:true}]),true);
+  const account=await import('../assets/account.mjs');
+  const store=account.createAccountStore(account.memoryStorage());
+  assert.equal(store.mode,'local');
+  assert.deepEqual(await store.sync(),{mode:'local',synced:false,reason:'cloud-sync-not-enabled'});
+  const deal={name:'OPPO Reno 13 Pro',store:'OPPO',link:'https://example.com/reno',price:100};
+  store.toggleFavorite(deal);
+  assert.equal(store.isWatching(deal.link),false);
+  store.setWatch(deal.link,true);
+  assert.equal(store.isWatching(deal.link),true);
+  assert.equal(store.readFavorites()[0].watch,true);
+  store.setWatch(deal.link,false);
+  assert.equal(store.isWatching(deal.link),false);
 });
 test('impact partner ads stay on https creatives and tracking links',async()=>{
   const {PARTNER_ADS,featuredPartnerAds,sidebarPartnerAd,isSafePartnerAd,partnerLabel}=await import('../assets/partners.mjs');

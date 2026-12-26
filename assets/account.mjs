@@ -100,6 +100,7 @@ export function cleanFavorite(row) {
   if (typeof row.oldPrice === 'number' && Number.isFinite(row.oldPrice) && row.oldPrice > item.price) item.oldPrice = row.oldPrice;
   if (typeof row.discount === 'number' && row.discount > 0) item.discount = row.discount;
   if (row.market === 'us' || row.market === 'es') item.market = row.market;
+  if (row.watch === true) item.watch = true;
   return item;
 }
 
@@ -137,4 +138,40 @@ export function toggleFavorite(storage, row) {
 
 export function removeFavorite(storage, link) {
   return writeFavorites(storage, readFavorites(storage).filter(row => row.link !== link));
+}
+
+export function setFavoriteWatch(storage, link, watching) {
+  const current = readFavorites(storage);
+  const next = current.map(row => {
+    if (row.link !== link) return row;
+    const item = {...row};
+    if (watching) item.watch = true;
+    else delete item.watch;
+    return item;
+  });
+  return writeFavorites(storage, next);
+}
+
+export function isFavoriteWatching(storage, link) {
+  return readFavorites(storage).some(row => row.link === link && row.watch === true);
+}
+
+export function createAccountStore(storage) {
+  const store = safeStorage(storage);
+  return {
+    mode: 'local',
+    readAccount: () => readAccount(store),
+    writeAccount: (input) => writeAccount(store, input),
+    clearAccount: () => clearAccount(store),
+    clearLocalData: () => clearLocalData(store),
+    readFavorites: () => readFavorites(store),
+    toggleFavorite: (row) => toggleFavorite(store, row),
+    removeFavorite: (link) => removeFavorite(store, link),
+    isFavorite: (link) => isFavorite(store, link),
+    setWatch: (link, watching) => setFavoriteWatch(store, link, watching),
+    isWatching: (link) => isFavoriteWatching(store, link),
+    async sync() {
+      return {mode: 'local', synced: false, reason: 'cloud-sync-not-enabled'};
+    }
+  };
 }

@@ -781,6 +781,10 @@ select {
   .primary-nav ul { flex-direction: column; align-items: stretch; }
   .primary-nav a { display: block; padding: 0.7rem 0.45rem; }
 }
+.primary-nav .nav-secondary { display: none; }
+@media (max-width: 979px) {
+  .site-header.is-open .primary-nav .nav-secondary { display: list-item; }
+}
 
 [dir="rtl"] h1,
 [dir="rtl"] h2,
