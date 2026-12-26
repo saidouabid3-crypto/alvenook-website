@@ -1,3 +1,6 @@
+import {featuredPartnerAds, sidebarPartnerAd, partnerCopy, partnerLabel, isSafePartnerAd} from './partners.mjs';
+import {readAccount, writeAccount, clearAccount, clearLocalData, accountInitials, readFavorites, toggleFavorite, removeFavorite, isFavorite, browserStorage} from './account.mjs';
+const storage = typeof document !== 'undefined' ? browserStorage() : null;
 const API = 'https://ofertix-api.onrender.com/products';
 export const currencies = Object.freeze({es:'EUR', us:'USD'});
 const copy = {
@@ -472,7 +475,21 @@ function mount() {
       link.append(priceRow);
     } else link.append(el('p',t[4],'catalog-store'));
     link.append(cta);
-    card.append(link);
+    const fav=document.createElement('button');
+    fav.type='button';
+    fav.className='card-fav';
+    fav.dataset.favLink=row.link;
+    const saved=isFavorite(storage, row.link);
+    fav.setAttribute('aria-pressed', saved?'true':'false');
+    fav.setAttribute('aria-label', saved?favCopy[language].saved:favCopy[language].save);
+    fav.textContent=saved?'♥':'♡';
+    fav.addEventListener('click',event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      toggleFavorite(storage, {...row, market:market.value});
+      syncFavoriteUi();
+    });
+    card.append(link, fav);
     return card;
   }
   function render(limit=12) {
@@ -668,6 +685,221 @@ function mount() {
   }
   more.addEventListener('click',render);
   form.hidden=false;
+  mountAccountUi();
+  renderPartnerAds();
   search(false);
+}
+
+const favCopy={
+  es:{save:'Guardar en favoritos',saved:'Quitar de favoritos'},
+  en:{save:'Save to favorites',saved:'Remove from favorites'},
+  fr:{save:'Ajouter aux favoris',saved:'Retirer des favoris'},
+  ar:{save:'حفظ في المفضلة',saved:'إزالة من المفضلة'}
+};
+const accountCopy={
+  es:{account:'Mi cuenta',favorites:'Favoritos',name:'Nombre',email:'Email',market:'Mercado',language:'Idioma',save:'Guardar',edit:'Editar',signout:'Cerrar sesión',clear:'Borrar datos locales',note:'Guardado en este dispositivo · Sin coste',empty:'Aún no hay favoritos. Pulsa el corazón de una oferta para guardarla.',remove:'Quitar',close:'Cerrar',view:'Ver en la tienda ↗'},
+  en:{account:'My account',favorites:'Favorites',name:'Name',email:'Email',market:'Market',language:'Language',save:'Save',edit:'Edit',signout:'Sign out',clear:'Clear local data',note:'Saved on this device · No cost',empty:'No favorites yet. Tap the heart on a deal to save it.',remove:'Remove',close:'Close',view:'View at retailer ↗'},
+  fr:{account:'Mon compte',favorites:'Favoris',name:'Nom',email:'E-mail',market:'Marché',language:'Langue',save:'Enregistrer',edit:'Modifier',signout:'Se déconnecter',clear:'Effacer les données locales',note:'Enregistré sur cet appareil · Sans frais',empty:'Aucun favori pour le moment. Touchez le cœur d’une offre pour l’enregistrer.',remove:'Retirer',close:'Fermer',view:'Voir chez le marchand ↗'},
+  ar:{account:'حسابي',favorites:'المفضلة',name:'الاسم',email:'البريد',market:'السوق',language:'اللغة',save:'حفظ',edit:'تعديل',signout:'تسجيل الخروج',clear:'مسح البيانات المحلية',note:'محفوظ على هذا الجهاز · بلا تكلفة',empty:'لا توجد عناصر مفضلة بعد. اضغط القلب على عرض لحفظه.',remove:'إزالة',close:'إغلاق',view:'عرض في المتجر ↗'}
+};
+
+function syncFavoriteUi() {
+  const language=document.documentElement.lang;
+  const favorites=readFavorites(storage);
+  const count=document.querySelector('[data-fav-count]');
+  if(count) {
+    count.hidden=favorites.length===0;
+    count.textContent=String(favorites.length);
+  }
+  for(const btn of document.querySelectorAll('.card-fav')) {
+    const saved=favorites.some(row=>row.link===btn.dataset.favLink);
+    btn.setAttribute('aria-pressed', saved?'true':'false');
+    btn.setAttribute('aria-label', saved?(favCopy[language]||favCopy.es).saved:(favCopy[language]||favCopy.es).save);
+    btn.textContent=saved?'♥':'♡';
+    btn.classList.toggle('is-saved', saved);
+  }
+  const account=readAccount(storage);
+  const avatar=document.querySelector('[data-account-avatar]');
+  const label=document.querySelector('[data-account-label]');
+  if(avatar) {
+    const initials=accountInitials(account);
+    avatar.replaceChildren();
+    if(initials) avatar.textContent=initials;
+    else {
+      const ns='http://www.w3.org/2000/svg';
+      const svg=document.createElementNS(ns,'svg');
+      svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('fill','none'); svg.setAttribute('stroke','currentColor'); svg.setAttribute('stroke-width','1.8');
+      const circle=document.createElementNS(ns,'circle'); circle.setAttribute('cx','12'); circle.setAttribute('cy','8'); circle.setAttribute('r','3.2');
+      const path=document.createElementNS(ns,'path'); path.setAttribute('d','M5.5 19c1.2-3.2 3.4-4.8 6.5-4.8S17.3 15.8 18.5 19');
+      svg.append(circle, path); avatar.append(svg);
+    }
+  }
+  if(label) label.textContent=account?.name || (accountCopy[language]||accountCopy.es).account;
+  renderFavoritesPanel();
+}
+
+function partnerCard(ad, language, compact=false) {
+  const copy=partnerCopy[language]||partnerCopy.es;
+  const card=document.createElement('a');
+  card.className=compact?'partner-card sidebar-partner':'partner-card';
+  card.href=ad.href; card.target='_blank'; card.rel='sponsored nofollow noopener noreferrer';
+  const badge=document.createElement('span'); badge.className='partner-badge'; badge.textContent=compact?copy.sidebar:copy.badge;
+  const media=document.createElement('div'); media.className='partner-media';
+  const img=document.createElement('img');
+  img.src=ad.image; img.alt=partnerLabel(ad, language); img.loading='lazy'; img.decoding='async'; img.referrerPolicy='no-referrer';
+  const fallback=document.createElement('div'); fallback.className='partner-fallback'; fallback.hidden=true;
+  const fallbackBrand=document.createElement('strong'); fallbackBrand.textContent=ad.brand;
+  const fallbackLabel=document.createElement('span'); fallbackLabel.textContent=partnerLabel(ad, language);
+  fallback.append(fallbackBrand, fallbackLabel);
+  img.addEventListener('error',()=>{ img.hidden=true; fallback.hidden=false; },{once:true});
+  media.append(img, fallback);
+  const title=document.createElement('h3'); title.textContent=partnerLabel(ad, language);
+  const cta=document.createElement('span'); cta.className='partner-cta'; cta.textContent=copy.cta;
+  card.append(badge, media, title, cta);
+  return card;
+}
+
+function renderPartnerAds() {
+  const language=document.documentElement.lang;
+  const grid=document.querySelector('[data-partner-grid]');
+  if(grid) grid.replaceChildren(...featuredPartnerAds().filter(isSafePartnerAd).map(ad=>partnerCard(ad, language)));
+  const sidebar=document.querySelector('[data-sidebar-ad]');
+  const side=sidebarPartnerAd();
+  if(sidebar && isSafePartnerAd(side)) sidebar.replaceChildren(partnerCard(side, language, true));
+}
+
+function localeHref(language) {
+  if(language==='en') return '/en/';
+  if(language==='fr') return '/fr/';
+  if(language==='ar') return '/ar/';
+  return '/';
+}
+
+function renderFavoritesPanel() {
+  const panel=document.querySelector('[data-favorites-panel]');
+  if(!panel) return;
+  const language=document.documentElement.lang;
+  const t=accountCopy[language]||accountCopy.es;
+  const favorites=readFavorites(storage);
+  panel.replaceChildren();
+  if(!favorites.length) {
+    const empty=document.createElement('p'); empty.className='drawer-empty'; empty.textContent=t.empty; panel.append(empty); return;
+  }
+  for(const row of favorites) {
+    const item=document.createElement('article'); item.className='fav-item';
+    if(row.image) {
+      const img=document.createElement('img'); img.src=row.image; img.alt=''; img.loading='lazy'; img.referrerPolicy='no-referrer';
+      item.append(img);
+    }
+    const body=document.createElement('div');
+    const name=document.createElement('h3'); name.textContent=row.name; name.dir='auto';
+    const store=document.createElement('p'); store.className='catalog-store-badge'; store.textContent='✓ '+row.store;
+    const price=document.createElement('p'); price.className='catalog-price';
+    if(row.price) price.textContent=formatPrice(row.price, currencies[row.market||'es'], language);
+    const link=document.createElement('a'); link.href=row.link; link.target='_blank'; link.rel='sponsored nofollow noopener noreferrer'; link.textContent=t.view;
+    const remove=document.createElement('button'); remove.type='button'; remove.textContent=t.remove;
+    remove.addEventListener('click',()=>{ removeFavorite(storage, row.link); syncFavoriteUi(); });
+    body.append(name, store, price, link, remove);
+    item.append(body);
+    panel.append(item);
+  }
+}
+
+function mountAccountUi() {
+  if(document.querySelector('[data-account-drawer]')) { syncFavoriteUi(); return; }
+  const language=document.documentElement.lang;
+  const t=accountCopy[language]||accountCopy.es;
+  const drawer=document.createElement('div');
+  drawer.className='account-drawer';
+  drawer.dataset.accountDrawer='';
+  drawer.hidden=true;
+  drawer.innerHTML=`<div class="account-backdrop" data-close-drawer></div>
+    <aside class="account-panel" role="dialog" aria-modal="true" aria-labelledby="account-drawer-title">
+      <div class="account-panel-head"><h2 id="account-drawer-title">${t.account}</h2><button type="button" data-close-drawer aria-label="${t.close}">×</button></div>
+      <div class="account-tabs">
+        <button type="button" data-drawer-tab="account" aria-pressed="true">${t.account}</button>
+        <button type="button" data-drawer-tab="favorites" aria-pressed="false">${t.favorites}</button>
+      </div>
+      <div data-account-panel>
+        <p class="drawer-note">${t.note}</p>
+        <form data-account-form>
+          <label>${t.name}<input name="name" maxlength="80" required></label>
+          <label>${t.email}<input name="email" type="email" maxlength="120"></label>
+          <label>${t.market}<select name="market"><option value="es">ES · EUR</option><option value="us">US · USD</option></select></label>
+          <label>${t.language}<select name="language"><option value="es">ES</option><option value="en">EN</option><option value="fr">FR</option><option value="ar">AR</option></select></label>
+          <button type="submit">${t.save}</button>
+        </form>
+        <div class="account-signed" data-account-signed hidden>
+          <p data-account-summary></p>
+          <button type="button" data-account-edit>${t.edit}</button>
+          <button type="button" data-account-signout>${t.signout}</button>
+        </div>
+        <button type="button" class="account-clear" data-clear-local>${t.clear}</button>
+      </div>
+      <div data-favorites-panel hidden></div>
+    </aside>`;
+  document.body.append(drawer);
+  const open=(tab)=>{
+    drawer.hidden=false;
+    document.body.classList.add('drawer-open');
+    setTab(tab);
+    drawer.querySelector('[data-close-drawer]')?.focus();
+  };
+  const close=()=>{
+    drawer.hidden=true;
+    document.body.classList.remove('drawer-open');
+  };
+  const setTab=(tab)=>{
+    for(const btn of drawer.querySelectorAll('[data-drawer-tab]')) btn.setAttribute('aria-pressed', btn.dataset.drawerTab===tab?'true':'false');
+    drawer.querySelector('[data-account-panel]').hidden=tab!=='account';
+    drawer.querySelector('[data-favorites-panel]').hidden=tab!=='favorites';
+    drawer.querySelector('#account-drawer-title').textContent=tab==='favorites'?t.favorites:t.account;
+    if(tab==='favorites') renderFavoritesPanel();
+  };
+  const fillForm=()=>{
+    const account=readAccount(storage);
+    const form=drawer.querySelector('[data-account-form]');
+    const signed=drawer.querySelector('[data-account-signed]');
+    form.hidden=Boolean(account);
+    signed.hidden=!account;
+    if(account) {
+      form.elements.name.value=account.name;
+      form.elements.email.value=account.email;
+      form.elements.market.value=account.market;
+      form.elements.language.value=account.language;
+      drawer.querySelector('[data-account-summary]').textContent=account.name+(account.email?' · '+account.email:'');
+    } else {
+      form.elements.market.value=document.querySelector('#catalog-market')?.value||'es';
+      form.elements.language.value=language;
+    }
+  };
+  document.querySelector('[data-open-account]')?.addEventListener('click',()=>{ fillForm(); open('account'); });
+  document.querySelector('[data-open-favorites]')?.addEventListener('click',()=>{ fillForm(); open('favorites'); });
+  drawer.addEventListener('click',event=>{ if(event.target.closest('[data-close-drawer]')) close(); });
+  for(const btn of drawer.querySelectorAll('[data-drawer-tab]')) btn.addEventListener('click',()=>setTab(btn.dataset.drawerTab));
+  drawer.querySelector('[data-account-form]').addEventListener('submit',event=>{
+    event.preventDefault();
+    const form=event.currentTarget;
+    const saved=writeAccount(storage,{name:form.elements.name.value,email:form.elements.email.value,market:form.elements.market.value,language:form.elements.language.value});
+    if(!saved) return;
+    const market=document.querySelector('#catalog-market');
+    if(market && market.value!==saved.market) { market.value=saved.market; market.dispatchEvent(new Event('change')); }
+    syncFavoriteUi();
+    fillForm();
+    if(saved.language!==language) location.href=localeHref(saved.language);
+  });
+  drawer.querySelector('[data-account-edit]').addEventListener('click',()=>{
+    drawer.querySelector('[data-account-form]').hidden=false;
+    drawer.querySelector('[data-account-signed]').hidden=true;
+  });
+  drawer.querySelector('[data-account-signout]').addEventListener('click',()=>{
+    clearAccount(storage); syncFavoriteUi(); fillForm();
+  });
+  drawer.querySelector('[data-clear-local]').addEventListener('click',()=>{
+    clearLocalData(storage); syncFavoriteUi(); fillForm();
+  });
+  document.addEventListener('keydown',event=>{ if(event.key==='Escape' && !drawer.hidden) close(); });
+  fillForm();
+  syncFavoriteUi();
 }
 if (typeof document !== 'undefined') mount();

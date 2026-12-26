@@ -103,6 +103,45 @@ test('store and category filters can be combined; sort does not mutate the sourc
   assert.deepEqual(filterCatalog(deals,'','','','es',{priceBand:'0-50'}).map(x=>x.name),['A']);
   assert.deepEqual(filterCatalog(deals,'','','','es',{dealsOnly:true}).map(x=>x.name),['A','C']);
 });
+test('impact partner ads stay on https creatives and tracking links',async()=>{
+  const {PARTNER_ADS,featuredPartnerAds,sidebarPartnerAd,isSafePartnerAd,partnerLabel}=await import('../assets/partners.mjs');
+  assert.equal(PARTNER_ADS.length,4);
+  assert.equal(featuredPartnerAds().map(ad=>ad.id).join(','),'lenovo,oppo,waterdrop');
+  assert.equal(sidebarPartnerAd().id,'electropolis');
+  for(const ad of PARTNER_ADS) {
+    assert.equal(isSafePartnerAd(ad),true);
+    assert.match(ad.image,/^https:\/\/a\.impactradius-go\.com\/display-ad\//);
+    assert.match(ad.href,/7309125/);
+    assert.ok(partnerLabel(ad,'ar'));
+  }
+  assert.equal(isSafePartnerAd({image:'http://a.impactradius-go.com/x',href:'https://lenovo.evyy.net/c/1'}),false);
+});
+test('local account and favorites persist without inventing rows',async()=>{
+  const account=await import('../assets/account.mjs');
+  const storage=account.memoryStorage();
+  assert.equal(account.readAccount(storage),null);
+  assert.equal(account.writeAccount(storage,{name:'',email:'bad'}),null);
+  const saved=account.writeAccount(storage,{name:'Test User',email:'legal@alvenook.com',market:'us',language:'ar'});
+  assert.deepEqual(account.readAccount(storage),saved);
+  assert.equal(account.accountInitials(saved),'TU');
+  const deal={name:'OPPO Reno 13 Pro',store:'OPPO',link:'https://example.com/reno',price:100,image:'https://cdn.example.com/a.png'};
+  assert.equal(account.toggleFavorite(storage,deal).length,1);
+  assert.equal(account.isFavorite(storage,deal.link),true);
+  assert.equal(account.toggleFavorite(storage,deal).length,0);
+  account.toggleFavorite(storage,deal);
+  assert.equal(account.removeFavorite(storage,deal.link).length,0);
+  account.clearAccount(storage);
+  assert.equal(account.readAccount(storage),null);
+  const blocked={getItem(){throw new Error('blocked');},setItem(){throw new Error('blocked');},removeItem(){throw new Error('blocked');}};
+  const safe=account.safeStorage(blocked);
+  assert.equal(account.readAccount(safe),null);
+  assert.equal(account.writeAccount(safe,{name:'Test User'}),null);
+  account.toggleFavorite(storage,deal);
+  account.writeAccount(storage,{name:'Test User'});
+  account.clearLocalData(storage);
+  assert.equal(account.readFavorites(storage).length,0);
+  assert.equal(account.readAccount(storage),null);
+});
 test('only recognized snapshot categories are carried through',async()=>{
   const {readSnapshot}=await import('../assets/catalog.mjs');
   const stamp=Date.parse('2026-12-11T13:00:00Z');

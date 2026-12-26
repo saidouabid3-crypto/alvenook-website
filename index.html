@@ -48,7 +48,11 @@
     <nav class="primary-nav" id="site-nav" aria-label="Principal"><ul><li><a href="./" class="market-nav-active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M7 10.8V19h10v-8.2"/></svg>Inicio</a></li><li><a href="#catalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.3"/><rect x="13" y="4" width="7" height="7" rx="1.3"/><rect x="4" y="13" width="7" height="7" rx="1.3"/><rect x="13" y="13" width="7" height="7" rx="1.3"/></svg>Explorar</a></li><li><a href="guias/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5.5h6.5A2.5 2.5 0 0 1 14 8v11H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M19 5.5h-6.5A2.5 2.5 0 0 0 10 8v11h6.5A2.5 2.5 0 0 1 19 21.5z"/></svg>Guías</a></li><li><a href="sobre-nosotros/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c1.2-3.2 3.4-4.8 6.5-4.8S17.3 15.8 18.5 19"/></svg>Sobre nosotros</a></li><li><a href="afiliados/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 12h8"/><path d="M7 8.5 4.8 12 7 15.5"/><path d="M17 8.5 19.2 12 17 15.5"/></svg>Afiliados</a></li><li><a href="contacto/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="m5 8 7 5 7-5"/></svg>Contacto</a></li></ul></nav>
     <div class="sticky-search" data-sticky-search><label class="visually-hidden" for="sticky-q">Buscar</label><input id="sticky-q" data-sticky-q type="search" dir="auto" maxlength="100" placeholder="Buscar un producto"></div>
     <div class="header-market"><svg class="market-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.4 2.6 3.6 5.3 3.6 8s-1.2 5.4-3.6 8c-2.4-2.6-3.6-5.3-3.6-8S9.6 6.6 12 4z"/></svg><label class="visually-hidden" for="catalog-market">Mercado</label><select id="catalog-market" name="market" form="catalog-search-form"><option value="es">ES · EUR</option><option value="us">US · USD</option></select></div>
-    <nav class="langs" aria-label="Idioma"><a href="./" hreflang="es" lang="es" aria-current="true">ES<span class="visually-hidden">, Español</span></a><a href="en/" hreflang="en" lang="en">EN<span class="visually-hidden">, English</span></a><a href="fr/" hreflang="fr" lang="fr">FR<span class="visually-hidden">, Français</span></a><a href="ar/" hreflang="ar" lang="ar">AR<span class="visually-hidden">, العربية</span></a></nav>
+    
+    <div class="header-actions">
+      <button type="button" class="header-fav" data-open-favorites aria-label="Favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 7 2.8C19 15.6 12 20 12 20z"/></svg><span class="fav-count" data-fav-count hidden>0</span></button>
+      <button type="button" class="header-account" data-open-account aria-label="Mi cuenta"><span class="account-avatar" data-account-avatar aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c1.2-3.2 3.4-4.8 6.5-4.8S17.3 15.8 18.5 19"/></svg></span><span class="account-label" data-account-label>Mi cuenta</span></button>
+    </div>
     <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="site-nav" aria-label="Abrir el menú" data-label-open="Abrir el menú" data-label-close="Cerrar el menú"><span class="burger" aria-hidden="true"></span></button>
   </div>
 </header>
@@ -69,7 +73,7 @@
         </form>
         <ul class="hero-checks"><li>Precios reales de tienda</li><li>Tiendas del feed</li><li>Sin mezclar mercados</li></ul>
       </div>
-      <p class="hero-badge">Compra inteligente</p>
+      <p class="hero-badge">Ahorra más con Alvenook</p>
     </div>
     <div class="category-bar">
     <div class="category-icons" role="group" aria-label="Categorías">
@@ -101,6 +105,12 @@
     <ul class="deals-grid" data-deals-results></ul>
   </div>
 </section>
+<section class="partner-strip" data-partner-strip>
+  <div class="wrap">
+    <div class="deals-head"><h2>Ofertas de socios · Publicidad</h2></div>
+    <div class="partner-grid" data-partner-grid></div>
+  </div>
+</section>
 <section class="section catalog-results" id="catalog-results" aria-labelledby="catalog-results-title" hidden>
   <div class="wrap catalog-layout">
     <aside class="catalog-sidebar" data-filter-drawer>
@@ -123,6 +133,7 @@
       <h3>Ofertas</h3>
       <label class="deals-toggle"><input type="checkbox" data-deals-only> Solo ofertas con descuento</label>
       <button class="catalog-clear" type="button" data-catalog-clear hidden>Quitar filtros</button>
+      <div class="sidebar-ad" data-sidebar-ad></div>
     </aside>
     <div class="catalog-main">
       <div class="catalog-main-head">
@@ -250,6 +261,7 @@
         <ul class="footer-links"><li><a href="privacidad/">Privacidad</a></li><li><a href="terminos/">Condiciones de uso</a></li><li><a href="afiliados/">Aviso de afiliados</a></li><li><a href="eliminar-cuenta/">Eliminar cuenta</a></li></ul>
       </div>
     </div>
+    <div class="footer-langs"><p>Idioma</p><nav class="langs" aria-label="Idioma"><a href="./" hreflang="es" lang="es" aria-current="true">ES<span class="visually-hidden">, Español</span></a><a href="en/" hreflang="en" lang="en">EN<span class="visually-hidden">, English</span></a><a href="fr/" hreflang="fr" lang="fr">FR<span class="visually-hidden">, Français</span></a><a href="ar/" hreflang="ar" lang="ar">AR<span class="visually-hidden">, العربية</span></a></nav></div>
     <p class="fine">© 2026 Alvenook</p>
   </div>
 </footer>

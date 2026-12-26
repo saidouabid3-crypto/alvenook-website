@@ -36,7 +36,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 1.15rem 0.9rem;
 }
-.catalog-card { min-inline-size: 0; }
+.catalog-card { min-inline-size: 0; position: relative; }
 .catalog-card-link {
   display: flex;
   flex-direction: column;
