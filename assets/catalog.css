@@ -90,11 +90,13 @@
   font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
 }
 .catalog-old-price {
   color: #6B7280;
   font-size: 13px;
   text-decoration: line-through;
+  font-variant-numeric: tabular-nums;
 }
 .catalog-store {
   margin: 0;

@@ -110,6 +110,21 @@ test('store and category filters can be combined; sort does not mutate the sourc
   const stock=[{name:'A',store:'A',inStock:true},{name:'B',store:'A',inStock:false},{name:'C',store:'A'}];
   assert.deepEqual(filterCatalog(stock,'','','','es',{inStockOnly:true}).map(x=>x.name),['A']);
 });
+test('verified savings, top deal, and live search stay tied to feed prices',async()=>{
+  const {verifiedSavings,topVerifiedDeal,liveSearchMatches,formatPrice}=await import('../assets/catalog.mjs');
+  assert.equal(verifiedSavings({price:153.3,oldPrice:219}),65.7);
+  assert.equal(verifiedSavings({price:100}),null);
+  assert.equal(verifiedSavings({price:120,oldPrice:100}),null);
+  const rows=[
+    {name:'Ray-Ban RB2140',store:'Optica Bassol',price:153.3,oldPrice:219,discount:30},
+    {name:'OPPO Reno',store:'OPPO',price:400,oldPrice:500,discount:20},
+    {name:'Plain',store:'Shop',price:10}
+  ];
+  assert.equal(topVerifiedDeal(rows).name,'Ray-Ban RB2140');
+  assert.deepEqual(liveSearchMatches(rows,'ray').map(row=>row.name),['Ray-Ban RB2140']);
+  assert.equal(liveSearchMatches(rows,'ray').length<=4,true);
+  assert.match(formatPrice(65.7,'EUR','es'),/65,70/);
+});
 test('favorites badge stays hidden at zero and AccountStore keeps a local price watch',async()=>{
   const {favoriteBadgeState,catalogHasStock}=await import('../assets/catalog.mjs');
   assert.deepEqual(favoriteBadgeState(0),{hidden:true,text:'0'});

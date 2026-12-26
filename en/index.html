@@ -69,6 +69,7 @@
           <input id="catalog-q" name="q" type="search" dir="auto" maxlength="100" placeholder="Search products..." autocomplete="off">
           <button type="submit" class="hero-search-submit" aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
         </form>
+        <div class="trend-pills" data-hero-chips hidden></div>
         <ul class="hero-checks"><li>Real store prices</li><li>Stores from the feed</li><li>Markets kept separate</li></ul>
       </div>
       <p class="hero-badge">Save more with Alvenook</p>
@@ -93,6 +94,7 @@
       </div>
       <button class="trust-cta" type="button" data-show-deals><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2 13.7 8h5.1l-4.1 3 1.6 4.9L12 13.8 7.7 15.9 9.3 11 5.2 8h5.1z"/></svg>Explore deals &gt;</button>
     </div>
+    <div class="deal-spotlight" data-deal-spotlight hidden></div>
     <p class="catalog-foot">Some links are affiliate links. The retailer confirms the final price, stock and shipping. We do not present unverified information as fact.</p>
     <noscript><p>The web catalog requires JavaScript.</p></noscript>
   </div>
@@ -105,7 +107,7 @@
 </section>
 <section class="partner-strip" data-partner-strip>
   <div class="wrap">
-    <div class="deals-head"><h2>Partner offers · Advertising · Some links are affiliate links</h2></div>
+    <div class="deals-head"><h2>Featured brands · Advertising</h2></div>
     <div class="partner-grid" data-partner-grid></div>
   </div>
 </section>
@@ -153,6 +155,7 @@
       </div>
       <p class="market-status" data-catalog-status role="status" aria-live="polite"></p>
       <p class="market-assurance">Advertising · Some links are affiliate links. The retailer confirms the final price, stock and shipping.</p>
+      <div class="filter-chips" data-filter-chips hidden></div>
       <div class="catalog-empty" data-catalog-empty hidden></div>
       <ul class="catalog-grid" data-catalog-results></ul>
       <button class="catalog-button catalog-more" type="button" data-catalog-more hidden></button>
@@ -244,25 +247,22 @@
       <div class="footer-brand">
         <a class="logo" href="./"><img src="../assets/logo-96.png" width="36" height="36" alt="" decoding="async"><span class="word">Alvenook</span></a>
         <p>Price and deal comparison. The purchase is completed at the store.</p>
+        <p><a href="mailto:legal@alvenook.com">legal@alvenook.com</a><br><a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a></p>
       </div>
       <div>
-        <h2>Product</h2>
-        <ul class="footer-links"><li><a href="./#how">How it works</a></li><li><a href="./#features">Features</a></li><li><a href="./#countries">Countries</a></li><li><a href="./#faq">FAQ</a></li><li><a href="./#contact">Contact</a></li>
-          <li><a href="../guias/">Guides in Spanish</a></li></ul>
+        <h2>Explore</h2>
+        <ul class="footer-links"><li><a href="#catalog">Catalog</a></li><li><a href="../guias/">Guides</a></li><li><a href="./#how">How it works</a></li><li><a href="#metodologia">How we update prices and markets</a></li></ul>
       </div>
       <div>
-        <h2>Legal</h2>
-        <ul class="footer-links"><li><a href="legal-notice/">Legal notice</a></li><li><a href="privacy/">Privacy policy</a></li><li><a href="cookies/">Cookie policy</a></li><li><a href="terms/">Terms of use</a></li><li><a href="affiliates/">Affiliates</a></li><li><a href="#metodologia">How we update prices and markets</a></li><li><a href="delete-account/">Delete account</a></li></ul>
+        <h2>Company and transparency</h2>
+        <ul class="footer-links"><li><a href="./#how">About</a></li><li><a href="affiliates/">Affiliates</a></li><li><a href="./#contact">Contact</a></li></ul>
       </div>
       <div>
-        <h2>Contact</h2>
-        <ul class="footer-links">
-          <li><a href="mailto:legal@alvenook.com">legal@alvenook.com</a></li>
-          <li><a href="mailto:privacidad@alvenook.com">privacidad@alvenook.com</a></li>
-        </ul>
-        </div>
+        <h2>Legal and privacy</h2>
+        <ul class="footer-links"><li><a href="legal-notice/">Legal notice</a></li><li><a href="privacy/">Privacy policy</a></li><li><a href="cookies/">Cookie policy</a></li><li><a href="terms/">Terms of use</a></li><li><a href="delete-account/">Delete account</a></li></ul>
+      </div>
     </div>
-    <div class="footer-langs"><p>Language</p><nav class="langs" aria-label="Language"><a href="../" hreflang="es" lang="es">ES<span class="visually-hidden">, Español</span></a><a href="./" hreflang="en" lang="en" aria-current="true">EN<span class="visually-hidden">, English</span></a><a href="../fr/" hreflang="fr" lang="fr">FR<span class="visually-hidden">, Français</span></a><a href="../ar/" hreflang="ar" lang="ar">AR<span class="visually-hidden">, العربية</span></a></nav></div>
+    <div class="footer-langs"><p>Language</p><nav class="langs" aria-label="Language"><a href="../" hreflang="es" lang="es">ES<span class="visually-hidden">, Español</span></a><span aria-hidden="true"> · </span><a href="./" hreflang="en" lang="en" aria-current="true">EN<span class="visually-hidden">, English</span></a><span aria-hidden="true"> · </span><a href="../fr/" hreflang="fr" lang="fr">FR<span class="visually-hidden">, Français</span></a><span aria-hidden="true"> · </span><a href="../ar/" hreflang="ar" lang="ar">AR<span class="visually-hidden">, العربية</span></a></nav></div>
     <p class="fine">© 2026 Alvenook</p>
   </div>
 </footer>

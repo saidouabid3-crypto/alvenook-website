@@ -531,7 +531,26 @@ details p {
   color: var(--brand-pressed);
 }
 
-.site-footer { padding: 0.4rem 0 2.4rem; }
+.site-footer {
+  padding: 1.6rem 0 2rem;
+  background: #062B20;
+  color: #ECFDF5;
+}
+.site-footer a { color: #D1FAE5; }
+.site-footer .word { color: #fff; }
+.site-footer .disclosure {
+  background: #073326;
+  border-color: rgba(167, 243, 208, 0.18);
+  color: #D1FAE5;
+}
+.site-footer .footer-brand p,
+.site-footer .fine,
+.site-footer .footer-grid h2,
+.site-footer .footer-langs p { color: #A7F3D0; }
+.site-footer .fine { border-top-color: rgba(167, 243, 208, 0.18); }
+.site-footer .langs { background: #073326; border-color: rgba(167, 243, 208, 0.28); }
+.site-footer .langs a { color: #ECFDF5; }
+.site-footer .langs a[aria-current="true"] { background: #A3E635; color: #052E16; }
 
 .disclosure {
   background: var(--surface);
