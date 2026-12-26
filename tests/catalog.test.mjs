@@ -95,6 +95,9 @@ test('store and category filters can be combined; sort does not mutate the sourc
   assert.deepEqual(filterCatalog(priced,'','','price-asc','es').map(x=>x.name),['A','B','C']);
   assert.deepEqual(filterCatalog(priced,'','','price-desc','es').map(x=>x.name),['B','A','C']);
   assert.equal(priced[0].name,'B');
+  const deals=[{name:'A',store:'A',price:40,discount:20},{name:'B',store:'A',price:80},{name:'C',store:'B',price:600,discount:10}];
+  assert.deepEqual(filterCatalog(deals,'','','','es',{priceBand:'0-50'}).map(x=>x.name),['A']);
+  assert.deepEqual(filterCatalog(deals,'','','','es',{dealsOnly:true}).map(x=>x.name),['A','C']);
 });
 test('only recognized snapshot categories are carried through',async()=>{
   const {readSnapshot}=await import('../assets/catalog.mjs');
