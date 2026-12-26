@@ -45,6 +45,11 @@
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="logo" href="./"><img src="assets/logo-96.png" width="36" height="36" alt="" decoding="async"><span class="word">Alvenook</span></a>
+    <form class="catalog-form header-search" role="search" data-catalog-form>
+      <div class="header-search-field"><label class="visually-hidden" for="catalog-q">Producto o marca</label><input id="catalog-q" name="q" type="search" dir="auto" maxlength="100" placeholder="Producto o marca" autocomplete="off"></div>
+      <div class="header-market"><label class="visually-hidden" for="catalog-market">Mercado</label><select id="catalog-market" name="market"><option value="es">ES · EUR</option><option value="us">US · USD</option></select></div>
+      <button type="submit" class="catalog-button">Buscar</button>
+    </form>
     <nav class="primary-nav" id="site-nav" aria-label="Principal"><ul><li><a href="#catalog" class="market-nav-active">Explorar</a></li><li><a href="guias/">Guías</a></li><li><a href="sobre-nosotros/">Sobre nosotros</a></li><li><a href="afiliados/">Afiliados</a></li><li><a href="contacto/">Contacto</a></li></ul></nav>
     <nav class="langs" aria-label="Idioma"><a href="./" hreflang="es" lang="es" aria-current="true">ES<span class="visually-hidden">, Español</span></a><a href="en/" hreflang="en" lang="en">EN<span class="visually-hidden">, English</span></a><a href="fr/" hreflang="fr" lang="fr">FR<span class="visually-hidden">, Français</span></a><a href="ar/" hreflang="ar" lang="ar">AR<span class="visually-hidden">, العربية</span></a></nav>
     <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="site-nav" aria-label="Abrir el menú" data-label-open="Abrir el menú" data-label-close="Cerrar el menú"><span class="burger" aria-hidden="true"></span></button>
@@ -52,45 +57,47 @@
 </header>
 <main id="content">
 
-<section class="market-hero">
+<section class="market-hero" id="catalog">
   <div class="wrap market-hero-shell">
     <div class="market-intro">
-      <p class="market-kicker"><span aria-hidden="true"></span>EL COMPARADOR ALVENOOK</p>
-      <h1>Encuentra el producto.<em>Comprueba la oferta.</em></h1>
-      <p class="market-lede">Busca por nombre, modelo o marca y explora las fichas del mercado que elijas. Compra directamente en la tienda.</p>
+      <p class="market-kicker"><span aria-hidden="true"></span>Comparador de precios</p>
+      <h1>Encuentra el producto. Comprueba la oferta.</h1>
+      <p class="market-lede">Precios de tienda en el mercado que elijas. La compra se cierra en el comercio, no aquí.</p>
       <ul class="market-values">
         <li><span aria-hidden="true">✓</span>Sin mezclar mercados</li>
         <li><span aria-hidden="true">✓</span>Enlaces a la tienda</li>
         <li><span aria-hidden="true">✓</span>Sin precios inventados</li>
       </ul>
     </div>
-    <section class="live-catalog" id="catalog" aria-labelledby="catalog-title">
-      <p class="catalog-label"><span aria-hidden="true"></span>Catálogo en línea</p>
-      <h2 id="catalog-title">Buscar en el catálogo</h2>
-      <p>Elige un mercado y empieza por un producto o una marca.</p>
-      <form class="catalog-form" role="search" data-catalog-form hidden>
-        <div><label for="catalog-q">Producto o marca</label><input id="catalog-q" name="q" type="search" dir="auto" maxlength="100" placeholder="Por ejemplo, OPPO Reno13"></div>
-        <div><label for="catalog-market">Mercado</label><select id="catalog-market" name="market"><option value="es">España · EUR</option><option value="us">Estados Unidos · USD</option></select></div>
-        <button type="submit" class="catalog-button">Buscar</button>
-      </form>
-      <p class="catalog-foot">Algunos enlaces son de afiliado. La tienda gestiona el precio final, la disponibilidad y el envío.</p>
-      <noscript><p>El catálogo web requiere JavaScript.</p></noscript>
-    </section>
-
+    <div class="category-pills" role="group" aria-label="Categorías">
+      <button type="button" data-category-pill="" aria-pressed="true">Todo</button>
+      <button type="button" data-category-pill="electronics" aria-pressed="false">Tecnología</button>
+      <button type="button" data-category-pill="home" aria-pressed="false">Hogar</button>
+      <button type="button" data-category-pill="sports" aria-pressed="false">Deporte</button>
+      <button type="button" data-category-pill="beauty" aria-pressed="false">Belleza</button>
+      <button type="button" data-category-pill="fashion" aria-pressed="false">Moda</button>
+      <button type="button" data-category-pill="other" aria-pressed="false">Otros</button>
+    </div>
+    <p class="catalog-foot">Algunos enlaces son de afiliado. La tienda gestiona el precio final, la disponibilidad y el envío.</p>
+    <noscript><p>El catálogo web requiere JavaScript.</p></noscript>
   </div>
 </section>
 <section class="section catalog-results" id="catalog-results" aria-labelledby="catalog-results-title" hidden>
   <div class="wrap">
     <div class="market-section-head">
-      <div><p class="market-section-kicker">ALVENOOK / 01</p><h2 id="catalog-results-title">Todo el catálogo</h2></div>
+      <div><h2 id="catalog-results-title">Catálogo</h2></div>
       <p class="market-assurance">Los precios, el stock y el envío los confirma la tienda. Si un dato no está verificado, no lo damos como cierto.</p>
     </div>
-    <div class="catalog-tools" data-catalog-tools hidden>
-      <div><label for="catalog-category">Categoría</label><select data-category id="catalog-category"><option value="">Todas las categorías</option></select></div>
-      <div><label for="catalog-store">Tienda</label><select data-store id="catalog-store"><option value="">Todas las tiendas</option></select></div>
-      <div><label for="catalog-order">Orden</label><select data-order id="catalog-order"><option value="">Más relevantes</option><option value="name">Nombre: A–Z</option></select></div>
+    <div class="catalog-toolbar">
+      <div class="catalog-tools" data-catalog-tools hidden>
+        <div><label for="catalog-category">Categoría</label><select data-category id="catalog-category"><option value="">Todas las categorías</option></select></div>
+        <div><label for="catalog-store">Tienda</label><select data-store id="catalog-store"><option value="">Todas las tiendas</option></select></div>
+        <div><label for="catalog-order">Orden</label><select data-order id="catalog-order"><option value="">Más relevantes</option><option value="name">Nombre: A–Z</option><option value="price-asc">Precio: menor a mayor</option><option value="price-desc">Precio: mayor a menor</option></select></div>
+        <button class="catalog-clear" type="button" data-catalog-clear hidden>Quitar filtros</button>
+      </div>
     </div>
     <p class="market-status" data-catalog-status role="status" aria-live="polite"></p>
+    <div class="catalog-empty" data-catalog-empty hidden></div>
     <ul class="catalog-grid" data-catalog-results></ul>
     <button class="catalog-button catalog-more" type="button" data-catalog-more hidden></button>
   </div>

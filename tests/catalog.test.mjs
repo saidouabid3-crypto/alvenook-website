@@ -6,6 +6,10 @@ test('matches exact market, search words and carries the image and the feed pric
   assert.deepEqual(selectOffers([es],'es','reno pró'),[{name:es.name,store:es.store,link:es.affiliateUrl,price:100,approx:true}]);
   const rich={...es,image:'https://cdn.example.com/a.png',images:['http://insecure.example.com/b.png'],priceAccuracy:'live'};
   assert.deepEqual(selectOffers([rich],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl,image:'https://cdn.example.com/a.png',price:100}]);
+  const discounted={...es,oldPrice:150,priceConfidence:'confirmed'};
+  assert.deepEqual(selectOffers([discounted],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl,price:100,approx:true,oldPrice:150,discount:33,confirmed:true}]);
+  assert.deepEqual(selectOffers([{...es,oldPrice:90}],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl,price:100,approx:true}]);
+  assert.deepEqual(selectOffers([{...es,oldPrice:150,trustSignal:{fakeAnchorDetected:true}}],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl,price:100,approx:true}]);
   assert.deepEqual(selectOffers([{...es,newPrice:0,image:'javascript:alert(1)',images:['http://x.example.com/c.png']}],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl}]);
   assert.deepEqual(selectOffers([{...es,newPrice:-5}],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl}]);
   assert.deepEqual(selectOffers([{...es,priceScale:'minor'}],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl}]);
@@ -68,6 +72,8 @@ test('catalog preview is market-isolated, time-bounded, and keeps only a valid i
   const snapshot={schema:1,market:'es',currency:'EUR',capturedAt:new Date(now-1).toISOString(),
     listings:[{name:'OPPO Reno 13 Pro',store:'OPPO',link:'https://example.com/reno',newPrice:100,price:599,approx:true,image:'https://cdn.example.com/a.png'}]};
   assert.deepEqual(readSnapshot(snapshot,'es','reno pró',now)?.rows,[{name:es.name,store:es.store,link:es.affiliateUrl,image:'https://cdn.example.com/a.png',price:599,approx:true}]);
+  const withOld={...snapshot,listings:[{...snapshot.listings[0],oldPrice:799}]};
+  assert.deepEqual(readSnapshot(withOld,'es','reno',now)?.rows,[{name:es.name,store:es.store,link:es.affiliateUrl,image:'https://cdn.example.com/a.png',price:599,approx:true,oldPrice:799,discount:25}]);
   const bad={...snapshot,listings:[{...snapshot.listings[0],price:-1,image:'http://x.example.com/a.png'}]};
   assert.deepEqual(readSnapshot(bad,'es','',now)?.rows,[{name:es.name,store:es.store,link:es.affiliateUrl}]);
   assert.equal(readSnapshot(snapshot,'us','',now),null);
@@ -85,6 +91,10 @@ test('store and category filters can be combined; sort does not mutate the sourc
   assert.deepEqual(filterCatalog(data,'home','A','name','es').map(x=>x.name),['A','Z']);
   assert.deepEqual(filterCatalog(data,'other','A','','es').map(x=>x.name),['C']);
   assert.equal(data[0].name,'Z');
+  const priced=[{name:'B',store:'A',price:30},{name:'A',store:'A',price:10},{name:'C',store:'A'}];
+  assert.deepEqual(filterCatalog(priced,'','','price-asc','es').map(x=>x.name),['A','B','C']);
+  assert.deepEqual(filterCatalog(priced,'','','price-desc','es').map(x=>x.name),['B','A','C']);
+  assert.equal(priced[0].name,'B');
 });
 test('only recognized snapshot categories are carried through',async()=>{
   const {readSnapshot}=await import('../assets/catalog.mjs');

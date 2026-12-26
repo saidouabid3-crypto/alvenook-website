@@ -44,52 +44,59 @@
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="logo" href="./"><img src="../assets/logo-96.png" width="36" height="36" alt="" decoding="async"><span class="word">Alvenook</span></a>
-    <nav class="primary-nav" id="site-nav" aria-label="التنقل الرئيسي"><ul><li><a href="#catalog" class="market-nav-active">تصفّح</a></li><li><a href="./#how">كيف يعمل</a></li><li><a href="./#features">المزايا</a></li><li><a href="./#countries">البلدان</a></li><li><a href="./#faq">أسئلة</a></li><li><a href="./#contact">تواصل</a></li></ul></nav>
+    <form class="catalog-form header-search" role="search" data-catalog-form>
+      <div class="header-search-field"><label class="visually-hidden" for="catalog-q">المنتج أو العلامة التجارية</label><input id="catalog-q" name="q" type="search" dir="auto" maxlength="100" placeholder="ابحث عن منتج أو علامة" autocomplete="off"></div>
+      <div class="header-market"><label class="visually-hidden" for="catalog-market">السوق</label><select id="catalog-market" name="market"><option value="es">ES · EUR</option><option value="us">US · USD</option></select></div>
+      <button type="submit" class="catalog-button">بحث</button>
+    </form>
+    <nav class="primary-nav" id="site-nav" aria-label="التنقل الرئيسي"><ul><li><a href="#catalog" class="market-nav-active">تصفّح</a></li><li><a href="../guias/">أدلة</a></li><li><a href="./#how">كيف يعمل</a></li><li><a href="affiliates/">الروابط التابعة</a></li><li><a href="./#contact">تواصل</a></li></ul></nav>
     <nav class="langs" aria-label="اللغة"><a href="../" hreflang="es" lang="es">ES<span class="visually-hidden">, Español</span></a><a href="../en/" hreflang="en" lang="en">EN<span class="visually-hidden">, English</span></a><a href="../fr/" hreflang="fr" lang="fr">FR<span class="visually-hidden">, Français</span></a><a href="./" hreflang="ar" lang="ar" aria-current="true">AR<span class="visually-hidden">, العربية</span></a></nav>
     <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="site-nav" aria-label="فتح القائمة" data-label-open="فتح القائمة" data-label-close="إغلاق القائمة"><span class="burger" aria-hidden="true"></span></button>
   </div>
 </header>
 <main id="content">
 
-<section class="market-hero">
+<section class="market-hero" id="catalog">
   <div class="wrap market-hero-shell">
     <div class="market-intro">
-      <p class="market-kicker"><span aria-hidden="true"></span>مقارن ALVENOOK</p>
-      <h1>اعثر على المنتج.<em>تحقّق من العرض.</em></h1>
-      <p class="market-lede">ابحث بالاسم أو الطراز أو العلامة التجارية وتصفّح المنتجات حسب السوق. الشراء مباشرةً من المتجر.</p>
+      <p class="market-kicker"><span aria-hidden="true"></span>مقارنة الأسعار</p>
+      <h1>اعثر على المنتج. تحقّق من العرض.</h1>
+      <p class="market-lede">أسعار المتاجر حسب السوق الذي تختاره. يتم الشراء لدى المتجر، وليس هنا.</p>
       <ul class="market-values">
         <li><span aria-hidden="true">✓</span>كل سوق على حدة</li>
         <li><span aria-hidden="true">✓</span>روابط مباشرة للمتاجر</li>
         <li><span aria-hidden="true">✓</span>لا أسعار وهمية</li>
       </ul>
     </div>
-    <section class="live-catalog" id="catalog" aria-labelledby="catalog-title">
-      <p class="catalog-label"><span aria-hidden="true"></span>كتالوغ على الإنترنت</p>
-      <h2 id="catalog-title">ابحث في الكتالوغ</h2>
-      <p>اختر السوق ثم ابحث عن منتج أو علامة تجارية.</p>
-      <form class="catalog-form" role="search" data-catalog-form hidden>
-        <div><label for="catalog-q">المنتج أو العلامة التجارية</label><input id="catalog-q" name="q" type="search" dir="auto" maxlength="100" placeholder="مثلاً OPPO Reno13"></div>
-        <div><label for="catalog-market">السوق</label><select id="catalog-market" name="market"><option value="es">إسبانيا · EUR</option><option value="us">الولايات المتحدة · USD</option></select></div>
-        <button type="submit" class="catalog-button">بحث</button>
-      </form>
-      <p class="catalog-foot">بعض الروابط تابعة لبرامج العمولة. السعر النهائي والتوفّر والشحن يحدّدها المتجر.</p>
-      <noscript><p>يحتاج كتالوغ الموقع إلى JavaScript.</p></noscript>
-    </section>
-
+    <div class="category-pills" role="group" aria-label="الفئات">
+      <button type="button" data-category-pill="" aria-pressed="true">الكل</button>
+      <button type="button" data-category-pill="electronics" aria-pressed="false">التقنية</button>
+      <button type="button" data-category-pill="home" aria-pressed="false">المنزل</button>
+      <button type="button" data-category-pill="sports" aria-pressed="false">الرياضة</button>
+      <button type="button" data-category-pill="beauty" aria-pressed="false">الجمال</button>
+      <button type="button" data-category-pill="fashion" aria-pressed="false">الأزياء</button>
+      <button type="button" data-category-pill="other" aria-pressed="false">أخرى</button>
+    </div>
+    <p class="catalog-foot">بعض الروابط تابعة لبرامج العمولة. السعر النهائي والتوفّر والشحن يحدّدها المتجر.</p>
+    <noscript><p>يحتاج كتالوغ الموقع إلى JavaScript.</p></noscript>
   </div>
 </section>
 <section class="section catalog-results" id="catalog-results" aria-labelledby="catalog-results-title" hidden>
   <div class="wrap">
     <div class="market-section-head">
-      <div><p class="market-section-kicker">ALVENOOK / 01</p><h2 id="catalog-results-title">تصفّح الكتالوغ</h2></div>
+      <div><h2 id="catalog-results-title">الكتالوغ</h2></div>
       <p class="market-assurance">المتجر يؤكد السعر والتوفّر والشحن. لا نعرض المعلومات غير المؤكدة على أنها حقائق.</p>
     </div>
-    <div class="catalog-tools" data-catalog-tools hidden>
-      <div><label for="catalog-category">الفئة</label><select data-category id="catalog-category"><option value="">جميع الفئات</option></select></div>
-      <div><label for="catalog-store">المتجر</label><select data-store id="catalog-store"><option value="">جميع المتاجر</option></select></div>
-      <div><label for="catalog-order">الترتيب</label><select data-order id="catalog-order"><option value="">الأكثر صلة</option><option value="name">حسب الاسم</option></select></div>
+    <div class="catalog-toolbar">
+      <div class="catalog-tools" data-catalog-tools hidden>
+        <div><label for="catalog-category">الفئة</label><select data-category id="catalog-category"><option value="">جميع الفئات</option></select></div>
+        <div><label for="catalog-store">المتجر</label><select data-store id="catalog-store"><option value="">جميع المتاجر</option></select></div>
+        <div><label for="catalog-order">الترتيب</label><select data-order id="catalog-order"><option value="">الأكثر صلة</option><option value="name">حسب الاسم</option><option value="price-asc">السعر: من الأقل</option><option value="price-desc">السعر: من الأعلى</option></select></div>
+        <button class="catalog-clear" type="button" data-catalog-clear hidden>مسح عوامل التصفية</button>
+      </div>
     </div>
     <p class="market-status" data-catalog-status role="status" aria-live="polite"></p>
+    <div class="catalog-empty" data-catalog-empty hidden></div>
     <ul class="catalog-grid" data-catalog-results></ul>
     <button class="catalog-button catalog-more" type="button" data-catalog-more hidden></button>
   </div>
