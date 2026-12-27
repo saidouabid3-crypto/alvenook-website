@@ -151,28 +151,44 @@ export function sortAssistant(rows, priority, query, language) {
   return list.sort(byPrice);
 }
 
+export function priceIsFresh(row, now = Date.now()) {
+  if (!row || row.stale === true) return false;
+  const time = Date.parse(row.feedUpdatedAt);
+  return Number.isFinite(time) && now - time <= 30 * 24 * 60 * 60 * 1000;
+}
+
+export function orderAssistantResults(rows, priority, query, language) {
+  const sorted = sortAssistant(rows, priority, query, language);
+  return [...sorted.filter(row => priceIsFresh(row)), ...sorted.filter(row => !priceIsFresh(row))];
+}
+
 export function recommendationScore(row) {
-  return (row?.stale ? 0 : 2) + (row?.image ? 1 : 0);
+  return (priceIsFresh(row) ? 2 : 0) + (row?.image ? 1 : 0);
 }
 
 export function recommendFromMatches(rows, priority) {
   if (!Array.isArray(rows) || !rows.length) return null;
   const priced = rows.filter(row => typeof row.price === 'number');
   if (!priced.length) return null;
-  const fresher = (a, b) => recommendationScore(b) - recommendationScore(a);
+  const fresh = priced.filter(row => priceIsFresh(row));
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  if (!fresh.length) {
+    const lowest = [...priced].sort((a, b) => a.price - b.price || byName(a, b))[0];
+    return {row: lowest, reason: 'recorded', value: lowest.price};
+  }
   if (priority === 'discount') {
-    const deals = priced.filter(row => row.discount);
+    const deals = fresh.filter(row => row.discount);
     if (deals.length) {
-      const top = [...deals].sort((a, b) => b.discount - a.discount || a.price - b.price || fresher(a, b) || a.name.localeCompare(b.name))[0];
+      const top = [...deals].sort((a, b) => b.discount - a.discount || a.price - b.price || byName(a, b))[0];
       return {row: top, reason: 'discount', value: top.discount};
     }
   }
-  const lowest = [...priced].sort((a, b) => a.price - b.price || fresher(a, b) || a.name.localeCompare(b.name))[0];
+  const lowest = [...fresh].sort((a, b) => a.price - b.price || byName(a, b))[0];
   return {row: lowest, reason: 'price', value: lowest.price};
 }
 
 export function resultBadges(rows) {
-  const priced = (rows || []).filter(row => typeof row.price === 'number');
+  const priced = (rows || []).filter(row => typeof row.price === 'number' && priceIsFresh(row));
   if (!priced.length) return {lowest:null, discount:null};
   const lowestPrice = Math.min(...priced.map(row => row.price));
   const discounts = priced.filter(row => row.discount);

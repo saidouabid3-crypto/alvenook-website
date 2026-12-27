@@ -271,26 +271,57 @@ test('assistant stays inside budget and recommendations use only catalog prices'
   assert.deepEqual(assistantMatches(rows,{productType:'chargers', maxPrice:50}).map(row=>row.name),['A']);
   assert.equal(recommendFromMatches(assistantMatches(rows,{maxPrice:100}), 'price').row.name,'C');
   const {resultBadges}=await import('../assets/shop.mjs');
+  const freshStamp='2026-12-20T10:00:00.000Z';
   const badges=resultBadges([
-    {name:'B', link:'https://example.com/b', price:10, discount:20},
-    {name:'A', link:'https://example.com/a', price:10, discount:40},
-    {name:'C', link:'https://example.com/c', price:12, discount:40}
+    {name:'B', link:'https://example.com/b', price:10, discount:20, feedUpdatedAt:freshStamp},
+    {name:'A', link:'https://example.com/a', price:10, discount:40, feedUpdatedAt:freshStamp},
+    {name:'C', link:'https://example.com/c', price:12, discount:40, feedUpdatedAt:freshStamp},
+    {name:'Old cheap', link:'https://example.com/old', price:8, discount:50, stale:true, feedUpdatedAt:'2026-10-06T11:30:45.000Z'}
   ]);
   assert.deepEqual(badges.lowest, ['https://example.com/a']);
   assert.deepEqual(badges.discount, ['https://example.com/a','https://example.com/c']);
   const ranked=recommendFromMatches([
-    {name:'Old', store:'S', link:'https://example.com/old', price:10, stale:true, image:'https://cdn.example.com/a.png'},
-    {name:'Fresh', store:'S', link:'https://example.com/fresh', price:12, image:'https://cdn.example.com/b.png'}
+    {name:'Old', store:'S', link:'https://example.com/old', price:10, stale:true, feedUpdatedAt:'2026-10-06T11:30:45.000Z', image:'https://cdn.example.com/a.png'},
+    {name:'Fresh', store:'S', link:'https://example.com/fresh', price:12, feedUpdatedAt:freshStamp, image:'https://cdn.example.com/b.png'}
   ], 'price');
-  assert.equal(ranked.row.name,'Old');
+  assert.equal(ranked.row.name,'Fresh');
   assert.equal(ranked.reason,'price');
   const tied=recommendFromMatches([
-    {name:'Stale twin', store:'S', link:'https://example.com/stale-twin', price:10, stale:true, image:'https://cdn.example.com/a.png'},
-    {name:'Fresh twin', store:'S', link:'https://example.com/fresh-twin', price:10, image:'https://cdn.example.com/b.png'}
+    {name:'Stale twin', store:'S', link:'https://example.com/stale-twin', price:10, stale:true, feedUpdatedAt:'2026-10-06T11:30:45.000Z', image:'https://cdn.example.com/a.png'},
+    {name:'Fresh twin', store:'S', link:'https://example.com/fresh-twin', price:10, feedUpdatedAt:freshStamp, image:'https://cdn.example.com/b.png'}
   ], 'price');
   assert.equal(tied.row.name,'Fresh twin');
   assert.equal(compareCompatibility([{...rows[0], market:'es'}], {...rows[2], market:'es'}).reason,'type');
   assert.equal(compareCompatibility([{...rows[0], market:'es'},{...rows[0], link:'https://example.com/d', market:'es'},{...rows[0], link:'https://example.com/e', market:'es'}], {...rows[1], market:'es'}).reason,'limit');
+});
+test('fresh prices are recommended first and all-stale results stay labeled as recorded prices',async()=>{
+  const {recommendFromMatches, orderAssistantResults, resultBadges, priceIsFresh}=await import('../assets/shop.mjs');
+  const now=Date.parse('2026-12-27T12:00:00Z');
+  const mixed=[
+    {name:'Guess stale', store:'S', link:'https://example.com/guess', price:60, stale:true, feedUpdatedAt:'2026-10-06T11:30:45.000Z', discount:40},
+    {name:'Bolle fresh', store:'S', link:'https://example.com/bolle', price:64, feedUpdatedAt:'2026-12-24T10:17:05.000Z', discount:20},
+    {name:'Oakley fresh', store:'S', link:'https://example.com/oakley', price:65, feedUpdatedAt:'2026-12-07T10:52:38.000Z', discount:35}
+  ];
+  assert.equal(priceIsFresh(mixed[0], now), false);
+  assert.equal(priceIsFresh(mixed[1], now), true);
+  assert.deepEqual(orderAssistantResults(mixed, 'price', '', 'es').map(row=>row.name), ['Bolle fresh','Oakley fresh','Guess stale']);
+  assert.deepEqual(orderAssistantResults(mixed, 'discount', '', 'es').map(row=>row.name), ['Oakley fresh','Bolle fresh','Guess stale']);
+  const pricePick=recommendFromMatches(mixed, 'price');
+  assert.equal(pricePick.row.name, 'Bolle fresh');
+  assert.equal(pricePick.reason, 'price');
+  const dealPick=recommendFromMatches(mixed, 'discount');
+  assert.equal(dealPick.row.name, 'Oakley fresh');
+  assert.equal(dealPick.reason, 'discount');
+  assert.deepEqual(resultBadges(mixed).lowest, ['https://example.com/bolle']);
+  const staleOnly=[
+    {name:'Later stale', store:'S', link:'https://example.com/later', price:70, stale:true, feedUpdatedAt:'2026-11-16T10:02:42.000Z'},
+    {name:'Lowest stale', store:'S', link:'https://example.com/low', price:60, stale:true, feedUpdatedAt:'2026-10-06T11:30:45.000Z'}
+  ];
+  const recorded=recommendFromMatches(staleOnly, 'price');
+  assert.equal(recorded.row.name, 'Lowest stale');
+  assert.equal(recorded.reason, 'recorded');
+  assert.equal(recommendFromMatches(staleOnly, 'discount').reason, 'recorded');
+  assert.equal(resultBadges(staleOnly).lowest, null);
 });
 test('local dashboard storage keeps old favorites and clears new keys',async()=>{
   const account=await import('../assets/account.mjs');

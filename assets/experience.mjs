@@ -6,7 +6,7 @@ import {
   storageWritable
 } from './account.mjs';
 import {
-  COMPARE_LIMIT, assistantMatches, sortAssistant, recommendFromMatches, resultBadges,
+  COMPARE_LIMIT, assistantMatches, orderAssistantResults, recommendFromMatches, resultBadges, priceIsFresh,
   cheapestAboveBudget, typesFromRows, compareCompatibility, priceDelta, lowestComparablePrice,
   comparisonDiffers, comparisonNameType, defaultComparisonName, rowProductType, productTypeLabel, parseAmount,
   groupRecentByDay
@@ -63,6 +63,10 @@ const copy = {
     comparisons:'Comparaciones', prefs:'Preferencias', recentShort:'Vistos', compareShort:'Comparar', prefsShort:'Ajustes', localOnly:'Guardado solo en este navegador',
     bestPrice:'Mejor precio', bestDiscount:'Mayor descuento',
     recPriceShort:'El más barato de esta búsqueda.', recDealShort:'El mayor descuento verificado.',
+    recordedPrice:'Precio registrado antiguo', recRecordedShort:'No hay un precio actualizado en los últimos 30 días. Este es el precio registrado más bajo, no el mejor precio actual.',
+    freshGroup:'Precios actualizados en los últimos 30 días', olderGroup:'Precios de hace más de 30 días',
+    olderGroupNote:'Estos precios son más antiguos. No se usan como mejor precio actual mientras haya un precio actualizado.',
+    updatedOn:'Actualizado el {date}', recordedLow:'Precio registrado más bajo',
     updatedShort:'Actualizado',
     continueSearch:'Continuar mi búsqueda', continueBtn:'Continuar', seeAllItems:'Ver todo',
     savedAt:'Guardado a {price}', viewedAt:'Visto a {price}', lastSaved:'Último precio guardado', dropped:'Ha bajado {amount} desde que lo guardaste',
@@ -124,6 +128,10 @@ copy.en = {...copy.es,
   comparisons:'Comparisons', prefs:'Preferences', recentShort:'Viewed', compareShort:'Compare', prefsShort:'Settings', localOnly:'Saved only in this browser',
   bestPrice:'Best price', bestDiscount:'Highest discount',
   recPriceShort:'The cheapest match in this search.', recDealShort:'The highest verified discount.',
+  recordedPrice:'Old recorded price', recRecordedShort:'No price was updated in the last 30 days. This is the lowest recorded price, not the current best price.',
+  freshGroup:'Prices updated in the last 30 days', olderGroup:'Prices older than 30 days',
+  olderGroupNote:'These prices are older. They are not used as the current best price while a newer price is available.',
+  updatedOn:'Updated on {date}', recordedLow:'Lowest recorded price',
   updatedShort:'Updated',
   continueSearch:'Continue my search', continueBtn:'Continue', seeAllItems:'See all',
   savedAt:'Saved at {price}', viewedAt:'Viewed at {price}', lastSaved:'Last saved price', dropped:'Down {amount} since you saved it',
@@ -184,6 +192,10 @@ copy.fr = {...copy.es,
   comparisons:'Comparaisons', prefs:'Préférences', recentShort:'Vus', compareShort:'Comparer', prefsShort:'Réglages', localOnly:'Enregistré uniquement dans ce navigateur',
   bestPrice:'Meilleur prix', bestDiscount:'Plus forte remise',
   recPriceShort:'Le moins cher de cette recherche.', recDealShort:'La plus forte remise vérifiée.',
+  recordedPrice:'Ancien prix enregistré', recRecordedShort:'Aucun prix n’a été mis à jour depuis 30 jours. Voici le prix enregistré le plus bas, pas le meilleur prix actuel.',
+  freshGroup:'Prix mis à jour depuis 30 jours', olderGroup:'Prix de plus de 30 jours',
+  olderGroupNote:'Ces prix sont plus anciens. Ils ne servent pas de meilleur prix actuel tant qu’un prix plus récent est disponible.',
+  updatedOn:'Mis à jour le {date}', recordedLow:'Prix enregistré le plus bas',
   updatedShort:'Mis à jour',
   continueSearch:'Continuer ma recherche', continueBtn:'Continuer', seeAllItems:'Tout voir',
   savedAt:'Enregistré à {price}', viewedAt:'Vu à {price}', lastSaved:'Dernier prix enregistré', dropped:'A baissé de {amount} depuis l’enregistrement',
@@ -244,6 +256,10 @@ copy.ar = {...copy.es,
   comparisons:'المقارنات', prefs:'التفضيلات', recentShort:'شوهدت', compareShort:'المقارنة', prefsShort:'الإعدادات', localOnly:'محفوظ فقط في هذا المتصفح',
   bestPrice:'أفضل سعر', bestDiscount:'أعلى خصم',
   recPriceShort:'الأرخص في هذا البحث.', recDealShort:'أعلى خصم موثّق.',
+  recordedPrice:'سعر مسجّل قديم', recRecordedShort:'لا يوجد سعر محدّث خلال آخر 30 يوماً. هذا أقل سعر مسجّل، وليس أفضل سعر حالي.',
+  freshGroup:'أسعار محدّثة خلال آخر 30 يوماً', olderGroup:'أسعار أقدم من 30 يوماً',
+  olderGroupNote:'هذه الأسعار أقدم. لا تُستخدم كأفضل سعر حالي ما دام هناك سعر أحدث.',
+  updatedOn:'آخر تحديث في {date}', recordedLow:'أقل سعر مسجّل',
   updatedShort:'آخر تحديث',
   continueSearch:'متابعة بحثي', continueBtn:'متابعة', seeAllItems:'عرض الكل',
   savedAt:'حُفظ بسعر {price}', viewedAt:'شوهد بسعر {price}', lastSaved:'آخر سعر محفوظ', dropped:'انخفض {amount} منذ حفظه',
@@ -305,6 +321,9 @@ export function mountExperience(ctx) {
   const announce = (text) => { live.textContent = text; };
 
   function money(n) { return formatPrice(n, currencies[ctx.getMarket()], ctx.language); }
+  function priceNeedsWarning(row) {
+    return row?.stale===true || (Boolean(row?.feedUpdatedAt) && !priceIsFresh(row));
+  }
   function formatStamp(value) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return t.notAvailable;
@@ -376,7 +395,7 @@ export function mountExperience(ctx) {
   function persistAssist() { writeAssistant(storage, ctx.getMarket(), assist); }
 
   function assistMatchesNow() {
-    return sortAssistant(assistantMatches(currentRows(), assist), assist.priority, assist.query, ctx.language);
+    return orderAssistantResults(assistantMatches(currentRows(), assist), assist.priority, assist.query, ctx.language);
   }
 
   function renderAssist() {
@@ -491,13 +510,18 @@ export function mountExperience(ctx) {
         photo.append(productMedia(rec.row));
         photo.addEventListener('click', () => ctx.openProductSheet(rec.row));
         const copy = el('div','','assist-rec-copy');
-        copy.append(el('strong', rec.reason==='discount' ? t.bestDiscount : t.bestPrice, 'assist-rec-kicker'));
+        const recorded = rec.reason==='recorded' || !priceIsFresh(rec.row);
+        copy.append(el('strong', recorded ? t.recordedPrice : rec.reason==='discount' ? t.bestDiscount : t.bestPrice, 'assist-rec-kicker'));
         const title = el('button', rec.row.name, 'assist-title'); title.type='button';
         title.addEventListener('click', () => ctx.openProductSheet(rec.row));
         copy.append(title);
         const price = el('p', money(rec.row.price), 'catalog-price'); price.dir='ltr';
         copy.append(price, el('p', storeLine(rec.row), 'assist-store'));
-        copy.append(el('p', rec.reason==='discount' ? t.recDealShort : t.recPriceShort, 'assist-note'));
+        if (priceNeedsWarning(rec.row)) {
+          copy.append(el('span', t.stalePrice, 'stale-tag'));
+          if (rec.row.feedUpdatedAt) copy.append(el('p', fill(t.updatedOn, {date: formatStamp(rec.row.feedUpdatedAt)}), 'assist-note'));
+        }
+        copy.append(el('p', recorded ? t.recRecordedShort : rec.reason==='discount' ? t.recDealShort : t.recPriceShort, 'assist-note'));
         recBox.append(photo, copy);
         results.append(recBox);
       }
@@ -520,9 +544,12 @@ export function mountExperience(ctx) {
         }
       } else {
         if (matches.length===1) results.append(el('p', t.oneOnly, 'assist-note'));
-        const leadType = matches.length ? rowProductType(matches[0]) : '';
+        const freshMatches = matches.filter(row => priceIsFresh(row));
+        const olderMatches = matches.filter(row => !priceIsFresh(row));
+        const leadPool = freshMatches.length ? freshMatches : matches;
+        const leadType = leadPool.length ? rowProductType(leadPool[0]) : '';
         const comparable = leadType && leadType!=='other' && leadType!=='swim'
-          ? matches.filter(row => rowProductType(row)===leadType).slice(0, 3)
+          ? leadPool.filter(row => rowProductType(row)===leadType).slice(0, 3)
           : [];
         if (comparable.length>=2) {
           const cmp = el('button', t.compareFirst, 'assist-go');
@@ -530,9 +557,16 @@ export function mountExperience(ctx) {
           cmp.addEventListener('click', () => { writeActiveCompare(storage, ctx.getMarket(), comparable.map(row => ({...row, market: ctx.getMarket()}))); renderBar(); openCompare(); });
           results.append(cmp);
         }
-        const grid = el('div','','assist-grid');
-        for (const row of matches.slice(0, 12)) grid.append(productCard(row, {budget: assist.maxPrice, badges}));
-        results.append(grid);
+        const appendGroup = (rows, heading, note) => {
+          if (!rows.length) return;
+          results.append(el('h4', heading, 'assist-group'));
+          if (note) results.append(el('p', note, 'assist-note'));
+          const grid = el('div','','assist-grid');
+          for (const row of rows) grid.append(productCard(row, {budget: assist.maxPrice, badges}));
+          results.append(grid);
+        };
+        if (freshMatches.length) appendGroup(freshMatches.slice(0, 12), t.freshGroup);
+        if (olderMatches.length) appendGroup(olderMatches.slice(0, freshMatches.length ? 6 : 12), t.olderGroup, freshMatches.length ? t.olderGroupNote : t.recRecordedShort);
       }
     }
     layout.append(side, results);
@@ -648,7 +682,10 @@ export function mountExperience(ctx) {
     name.addEventListener('click', () => ctx.openProductSheet(row));
     body.append(name);
     body.append(el('p', storeLine(row), 'assist-store'));
-    if (row.stale) body.append(el('span', t.stalePrice, 'stale-tag'));
+    if (priceNeedsWarning(row) && row.price) {
+      body.append(el('span', t.stalePrice, 'stale-tag'));
+      if (row.feedUpdatedAt) body.append(el('p', fill(t.updatedOn, {date: formatStamp(row.feedUpdatedAt)}), 'assist-note'));
+    }
     const actions = el('div','','assist-actions');
     const store = document.createElement('a');
     store.className='catalog-cta'; store.href=row.link; store.target='_blank'; store.rel='sponsored nofollow noopener noreferrer';
@@ -757,7 +794,8 @@ export function mountExperience(ctx) {
         if (!row.price || low===null) return missing;
         if (row.price!==low) return '+'+money(row.price-low);
         const tied = items.filter(item => item.price===low).length > 1;
-        return tied ? t.samePrice : t.lowestNote;
+        if (tied) return t.samePrice;
+        return priceIsFresh(row) ? t.lowestNote : t.recordedLow;
       })],
       [t.discount, items.map(row => row.discount ? row.discount+'%' : missing)],
       [t.store, items.map(row => row.store || missing)],
@@ -789,7 +827,15 @@ export function mountExperience(ctx) {
       line.dataset.diff = differs ? '1' : '0';
       line.append(el('div', label, 'compare-line-label'));
       values.forEach((value, i) => {
-        const cell = el('div', value, 'compare-line-value');
+        const cell = el('div', '', 'compare-line-value');
+        if (label===t.price && items[i].price) {
+          const price = el('span', money(items[i].price)); price.dir='ltr';
+          cell.append(price);
+          if (priceNeedsWarning(items[i])) {
+            cell.append(el('span', t.stalePrice, 'stale-tag'));
+            if (items[i].feedUpdatedAt) cell.append(el('span', fill(t.updatedOn, {date: formatStamp(items[i].feedUpdatedAt)}), 'compare-stamp'));
+          }
+        } else cell.textContent = value;
         if ((label===t.price || label===t.diffLow) && items[i].price && items[i].price===low) cell.classList.add('is-low');
         line.append(cell);
       });
@@ -998,6 +1044,10 @@ export function mountExperience(ctx) {
     const body = el('div','','saved-row-body');
     const price = el('p', row.price ? money(row.price) : t.notAvailable, 'catalog-price'); price.dir='ltr';
     body.append(price);
+    if (priceNeedsWarning(row) && row.price) {
+      body.append(el('span', t.stalePrice, 'stale-tag'));
+      if (row.feedUpdatedAt) body.append(el('p', fill(t.updatedOn, {date: formatStamp(row.feedUpdatedAt)}), 'assist-note'));
+    }
     const name = el('button', row.name, 'assist-title'); name.type='button'; name.dir='auto';
     name.addEventListener('click', () => ctx.openProductSheet(row));
     body.append(name);
