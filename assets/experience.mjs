@@ -43,7 +43,7 @@ const copy = {
     dealsOnly:'Solo ofertas con descuento', payLess:'Pagar lo menos posible', topDiscount:'Mayor descuento',
     bestMatch:'Mejor coincidencia', seeN:'Ver {n} productos', pickFirst:'Elige un producto y tu presupuesto para ver opciones.',
     resultsUntil:'{n} productos hasta {price}', underBudget:'{amount} por debajo de tu presupuesto',
-    lowest:'Precio más bajo', highestOff:'Mayor descuento', discountOff:'-{n}%', compareFirst:'Comparar las 3 primeras',
+    lowest:'Más bajo', highestOff:'Mayor descuento', discountOff:'-{n}%', compareFirst:'Comparar las 3 primeras',
     oneOnly:'Solo hay un producto que cumple estos criterios.', none:'No hay productos de este tipo dentro de tu presupuesto.',
     clearExtra:'Quitar filtros adicionales', changeBudget:'Cambiar presupuesto', seeCheapest:'Ver el más económico: {price}',
     partial:'Mostrando resultados parciales del catálogo.', retry:'Reintentar', loadFail:'No se pudo cargar el catálogo.',
@@ -104,7 +104,7 @@ copy.en = {...copy.es,
   dealsOnly:'Discounted offers only', payLess:'Pay as little as possible', topDiscount:'Highest discount',
   bestMatch:'Best match', seeN:'See {n} products', pickFirst:'Choose a product and your budget to see options.',
   resultsUntil:'{n} products up to {price}', underBudget:'{amount} below your budget',
-  lowest:'Lowest price', highestOff:'Highest discount', discountOff:'-{n}%', compareFirst:'Compare the first 3',
+  lowest:'Lowest', highestOff:'Highest discount', discountOff:'-{n}%', compareFirst:'Compare the first 3',
   oneOnly:'Only one product matches these criteria.', none:'No products of this type are within your budget.',
   clearExtra:'Remove extra filters', changeBudget:'Change budget', seeCheapest:'See the cheapest: {price}',
   partial:'Showing partial catalog results.', retry:'Try again', loadFail:'The catalog could not be loaded.',
@@ -164,7 +164,7 @@ copy.fr = {...copy.es,
   dealsOnly:'Offres en réduction uniquement', payLess:'Payer le moins possible', topDiscount:'Plus forte remise',
   bestMatch:'Meilleure correspondance', seeN:'Voir {n} produits', pickFirst:'Choisissez un produit et votre budget pour voir des options.',
   resultsUntil:'{n} produits jusqu’à {price}', underBudget:'{amount} sous votre budget',
-  lowest:'Prix le plus bas', highestOff:'Plus forte remise', discountOff:'-{n} %', compareFirst:'Comparer les 3 premiers',
+  lowest:'Moins cher', highestOff:'Plus forte remise', discountOff:'-{n} %', compareFirst:'Comparer les 3 premiers',
   oneOnly:'Un seul produit correspond à ces critères.', none:'Aucun produit de ce type n’entre dans votre budget.',
   clearExtra:'Retirer les filtres supplémentaires', changeBudget:'Changer le budget', seeCheapest:'Voir le moins cher : {price}',
   partial:'Affichage de résultats partiels du catalogue.', retry:'Réessayer', loadFail:'Le catalogue n’a pas pu être chargé.',
@@ -224,7 +224,7 @@ copy.ar = {...copy.es,
   dealsOnly:'العروض المخفّضة فقط', payLess:'ادفع أقل ما يمكن', topDiscount:'أعلى خصم',
   bestMatch:'أفضل تطابق', seeN:'عرض المنتجات', pickFirst:'اختر منتجاً وميزانيتك لعرض الخيارات.',
   resultsUntil:'{n} منتجاً حتى {price}', underBudget:'{amount} أقل من ميزانيتك',
-  lowest:'أقل سعر', highestOff:'أعلى خصم', discountOff:'-{n}٪', compareFirst:'قارن أول 3',
+  lowest:'الأقل', highestOff:'أعلى خصم', discountOff:'-{n}٪', compareFirst:'قارن أول 3',
   oneOnly:'هناك منتج واحد فقط يطابق هذه المعايير.', none:'لا توجد منتجات من هذا النوع ضمن ميزانيتك.',
   clearExtra:'إزالة عوامل التصفية الإضافية', changeBudget:'تغيير الميزانية', seeCheapest:'عرض الأرخص: {price}',
   partial:'عرض نتائج جزئية من الكتالوغ.', retry:'إعادة المحاولة', loadFail:'تعذّر تحميل الكتالوغ.',
@@ -622,9 +622,10 @@ export function mountExperience(ctx) {
     const syncFav = () => {
       const on = isFavorite(storage, row.link);
       fav.setAttribute('aria-pressed', on ? 'true' : 'false');
-      fav.textContent = on ? '♥' : '♡';
+      fav.querySelector('span').textContent = on ? '♥' : '♡';
       fav.classList.toggle('is-saved', on);
     };
+    fav.append(el('span', '♡'));
     syncFav();
     fav.addEventListener('click', event => {
       event.stopPropagation();
@@ -965,7 +966,25 @@ export function mountExperience(ctx) {
     media.setAttribute('aria-label', row.name);
     media.append(productMedia(row));
     media.addEventListener('click', () => ctx.openProductSheet(row));
-    card.append(media);
+    if (kind==='fav') {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'saved-remove';
+      remove.setAttribute('aria-label', t.remove);
+      remove.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm1 6h2v9h-2V9zm4 0h2v9h-2V9zM7 9h2v9H7V9zm-1 12h12a1 1 0 0 0 1-1V8H5v12a1 1 0 0 0 1 1z"/></svg>';
+      remove.addEventListener('click', event => {
+        event.stopPropagation();
+        undoFav = saved;
+        removeFavorite(storage, saved.link);
+        syncFavorites();
+        renderAccount();
+        announce(t.removed);
+        setTimeout(() => { if (undoFav?.link===saved.link) undoFav=null; }, 6000);
+      });
+      const tile = el('div','','saved-tile');
+      tile.append(media, remove);
+      card.append(tile);
+    } else card.append(media);
     const body = el('div','','saved-row-body');
     const price = el('p', row.price ? money(row.price) : t.notAvailable, 'catalog-price'); price.dir='ltr';
     body.append(price);
@@ -987,18 +1006,6 @@ export function mountExperience(ctx) {
     compare.dataset.compareLink = row.link;
     compare.addEventListener('click', () => addCompare(row));
     actions.append(store, compare);
-    if (kind==='fav') {
-      const remove = el('button', t.remove, 'saved-remove'); remove.type='button';
-      remove.addEventListener('click', () => {
-        undoFav = saved;
-        removeFavorite(storage, saved.link);
-        syncFavorites();
-        renderAccount();
-        announce(t.removed);
-        setTimeout(() => { if (undoFav?.link===saved.link) undoFav=null; }, 6000);
-      });
-      actions.append(remove);
-    }
     body.append(actions);
     card.append(body);
     return card;
