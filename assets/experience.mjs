@@ -93,7 +93,12 @@ const copy = {
     approx:'Precio aprox.', stalePrice:'Precio de hace más de 30 días', camera:'Usar cámara', barcodeGo:'Buscar código', noCamera:'Este navegador no puede leer códigos con la cámara. Escribe el número.',
     price:'Precio', diffLow:'Diferencia', budget:'Presupuesto', discount:'Descuento',
     brand:'Marca', type:'Tipo de producto', availability:'Disponibilidad', updated:'Actualización del precio', size:'Tamaño',
-    stepOf:'Paso {n} de 3', back:'Atrás', next:'Continuar', showResults:'Ver {n} productos'
+    stepOf:'Paso {n} de 3', back:'Atrás', next:'Continuar', showResults:'Ver {n} productos',
+    remaining:'Te quedan {amount}', filters:'Filtros', applyFilters:'Ver resultados', closeFilters:'Cerrar filtros',
+    budgetUsed:'Usa {n}% de tu presupuesto', winner:'Mejor opción', historyTitle:'Historial de precio',
+    historyNone:'No hay suficientes precios registrados.', historyLoading:'Cargando precios registrados…',
+    historyFlat:'El precio registrado no ha cambiado.', savedSpace:'Tu espacio de compra',
+    specs:'Detalles', chooseType:'Elige una categoría para empezar'
   }
 };
 copy.en = {...copy.es,
@@ -158,7 +163,12 @@ copy.en = {...copy.es,
   approx:'Approx. price', stalePrice:'Price older than 30 days', camera:'Use camera', barcodeGo:'Search barcode', noCamera:'This browser cannot read barcodes with the camera. Type the number.',
   price:'Price', diffLow:'Difference', budget:'Budget', discount:'Discount',
   brand:'Brand', type:'Product type', availability:'Availability', updated:'Price update', size:'Size',
-  stepOf:'Step {n} of 3', back:'Back', next:'Continue', showResults:'See {n} products'
+  stepOf:'Step {n} of 3', back:'Back', next:'Continue', showResults:'See {n} products',
+  remaining:'{amount} left in your budget', filters:'Filters', applyFilters:'See results', closeFilters:'Close filters',
+  budgetUsed:'Uses {n}% of your budget', winner:'Best option', historyTitle:'Price history',
+  historyNone:'Not enough recorded prices.', historyLoading:'Loading recorded prices…',
+  historyFlat:'The recorded price has not changed.', savedSpace:'Your shopping space',
+  specs:'Details', chooseType:'Choose a category to start'
 };
 copy.fr = {...copy.es,
   assistKicker:'Assistant d’achat', assistTitle:'Trouvez un produit pour votre budget',
@@ -222,7 +232,12 @@ copy.fr = {...copy.es,
   approx:'Prix approx.', stalePrice:'Prix de plus de 30 jours', camera:'Utiliser la caméra', barcodeGo:'Chercher le code', noCamera:'Ce navigateur ne peut pas lire les codes avec la caméra. Saisissez le numéro.',
   price:'Prix', diffLow:'Écart', budget:'Budget', discount:'Remise',
   brand:'Marque', type:'Type de produit', availability:'Disponibilité', updated:'Mise à jour du prix', size:'Taille',
-  stepOf:'Étape {n} sur 3', back:'Retour', next:'Continuer', showResults:'Voir {n} produits'
+  stepOf:'Étape {n} sur 3', back:'Retour', next:'Continuer', showResults:'Voir {n} produits',
+  remaining:'Il vous reste {amount}', filters:'Filtres', applyFilters:'Voir les résultats', closeFilters:'Fermer les filtres',
+  budgetUsed:'Utilise {n} % de votre budget', winner:'Meilleure option', historyTitle:'Historique des prix',
+  historyNone:'Pas assez de prix enregistrés.', historyLoading:'Chargement des prix enregistrés…',
+  historyFlat:'Le prix enregistré n’a pas changé.', savedSpace:'Votre espace d’achat',
+  specs:'Détails', chooseType:'Choisissez une catégorie pour commencer'
 };
 copy.ar = {...copy.es,
   assistKicker:'مساعد التسوق', assistTitle:'اعثر على منتج يناسب ميزانيتك',
@@ -286,7 +301,12 @@ copy.ar = {...copy.es,
   approx:'سعر تقريبي', stalePrice:'سعر أقدم من 30 يوماً', camera:'استخدام الكاميرا', barcodeGo:'بحث بالرمز', noCamera:'هذا المتصفح لا يقرأ الرموز بالكاميرا. اكتب الرقم.',
   price:'السعر', diffLow:'الفرق', budget:'الميزانية', discount:'الخصم',
   brand:'العلامة', type:'نوع المنتج', availability:'التوفّر', updated:'تحديث السعر', size:'المقاس',
-  stepOf:'الخطوة {n} من 3', back:'رجوع', next:'متابعة', showResults:'عرض المنتجات'
+  stepOf:'الخطوة {n} من 3', back:'رجوع', next:'متابعة', showResults:'عرض المنتجات',
+  remaining:'يتبقى {amount} من ميزانيتك', filters:'عوامل التصفية', applyFilters:'عرض النتائج', closeFilters:'إغلاق عوامل التصفية',
+  budgetUsed:'يستخدم {n}٪ من ميزانيتك', winner:'أفضل خيار', historyTitle:'سجل السعر',
+  historyNone:'لا توجد أسعار مسجّلة كافية.', historyLoading:'جارٍ تحميل الأسعار المسجّلة…',
+  historyFlat:'السعر المسجّل لم يتغيّر.', savedSpace:'مساحة التسوق الخاصة بك',
+  specs:'التفاصيل', chooseType:'اختر فئة للبدء'
 };
 
 const fill = (text, vars={}) => String(text).replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? '');
@@ -309,6 +329,7 @@ export function mountExperience(ctx) {
   if (assist.productType==='sunglasses' || assist.productType==='eyeglasses') assist.productType='glasses';
   let assistReady = Boolean(assist.productType || (assist.query||'').trim().length>=2) && assist.maxPrice;
   let showAllTypes = false;
+  let filtersOpen = false;
   let mobileStep = 1;
   let undoFav = null;
   let compareDiffsOnly = true;
@@ -419,58 +440,108 @@ export function mountExperience(ctx) {
     return orderAssistantResults(assistantMatches(currentRows(), assist), assist.priority, assist.query, ctx.language);
   }
 
+  function typeCover(type) {
+    const rows = currentRows().filter(row => rowProductType(row)===type && row.image);
+    return rows.find(row => priceIsFresh(row)) || rows[0] || null;
+  }
+
+  function applyAssist(query, budgetValue, minValue, storeValue, stockOn, dealsOn) {
+    assist.query = String(query || '').trim();
+    assist.maxPrice = parseAmount(budgetValue);
+    assist.minPrice = parseAmount(minValue);
+    assist.store = storeValue || '';
+    assist.inStockOnly = stockOn === true;
+    assist.dealsOnly = dealsOn === true;
+    if (!(assist.productType || assist.query.length>=2)) return t.needChoice;
+    if (!assist.maxPrice) return t.badAmount;
+    if (assist.minPrice && assist.minPrice>assist.maxPrice) return t.minOverMax;
+    assistReady = true;
+    filtersOpen = false;
+    persistAssist();
+    return '';
+  }
+
   function renderAssist() {
     const root = document.querySelector('[data-shop-assist]');
     if (!root) return;
     const types = typesFromRows(currentRows(), ctx.language);
-    const visibleTypes = showAllTypes ? types : types.slice(0, 8);
+    const visibleTypes = showAllTypes ? types : types.slice(0, 10);
     const matches = assistReady ? assistMatchesNow() : [];
     const badges = resultBadges(matches);
     const rec = assistReady ? recommendFromMatches(matches, assist.priority) : null;
+    const compact = window.innerWidth < 800;
     root.replaceChildren();
     const head = el('div','','assist-head');
     head.append(el('p', t.assistKicker, 'assist-kicker'), el('h2', t.assistTitle), el('p', t.assistLead+' '+ctx.formatMarket()+'.', 'assist-lead'));
-    const layout = el('div','','assist-layout');
-    const side = el('form','','assist-side');
-    side.dataset.assistForm = '';
-    const err = el('p','','assist-error');
-    err.hidden = true;
-    const qLabel = el('label', t.productOrBrand);
-    const q = document.createElement('input');
-    q.type = 'search'; q.value = assist.query || ''; q.maxLength = 100; q.placeholder = t.productOrBrand;
-    qLabel.append(q);
-    const typeGrid = el('div','','type-grid type-pills');
+    const typeGrid = el('div','','type-grid type-rail');
+    typeGrid.setAttribute('role', 'list');
     for (const item of visibleTypes) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.append(el('span', item.label), el('span', String(item.count), 'type-count'));
+      btn.className = 'type-tile';
       btn.setAttribute('aria-pressed', assist.productType===item.type ? 'true':'false');
-      btn.addEventListener('click', () => { assist.productType = assist.productType===item.type ? '' : item.type; persistAssist(); renderAssist(); });
+      const photo = el('span','','type-tile-photo');
+      const cover = typeCover(item.type);
+      if (cover) photo.append(productMedia(cover));
+      else photo.append(el('span', item.label.slice(0, 1), 'type-tile-fallback'));
+      btn.append(photo, el('span', item.label, 'type-tile-label'), el('span', String(item.count), 'type-count'));
+      btn.addEventListener('click', () => {
+        assist.productType = assist.productType===item.type ? '' : item.type;
+        if (assist.productType && assist.maxPrice) {
+          assistReady = true;
+          persistAssist();
+        } else persistAssist();
+        renderAssist();
+      });
       typeGrid.append(btn);
     }
-    if (types.length>8) {
-      const more = el('button', t.seeAll, 'text-btn');
+    if (types.length>10) {
+      const more = el('button', showAllTypes ? t.seeAll : t.seeAll, 'text-btn type-more');
       more.type = 'button';
       more.addEventListener('click', () => { showAllTypes = !showAllTypes; renderAssist(); });
       typeGrid.append(more);
     }
-    const budgetLabel = el('label', t.budgetMax);
+    const form = el('form','','assist-toolbar');
+    form.dataset.assistForm = '';
+    const err = el('p','','assist-error');
+    err.hidden = true;
+    const q = document.createElement('input');
+    q.type = 'search'; q.value = assist.query || ''; q.maxLength = 100; q.placeholder = t.productOrBrand;
+    q.setAttribute('aria-label', t.productOrBrand);
     const budget = document.createElement('input');
     budget.inputMode = 'decimal';
     budget.value = assist.maxPrice ?? '';
-    budgetLabel.append(budget);
+    budget.placeholder = t.budgetMax;
+    budget.setAttribute('aria-label', t.budgetMax);
     const chips = el('div','','budget-chips');
     for (const amount of [25,50,100,200,500]) {
       const chip = el('button', String(amount)+' '+(ctx.getMarket()==='us'?'$':'€'));
       chip.type = 'button';
-      chip.addEventListener('click', () => { assist.maxPrice = amount; persistAssist(); renderAssist(); });
+      chip.className = assist.maxPrice===amount ? 'is-on' : '';
+      chip.addEventListener('click', () => {
+        budget.value = String(amount);
+        const message = applyAssist(q.value, amount, min.value, store.value, stockInput.checked, dealsInput.checked);
+        if (message) { err.hidden=false; err.textContent=message; assist.maxPrice=amount; persistAssist(); renderAssist(); return; }
+        renderAssist();
+        announce(resultsLabel(assistMatchesNow().length, money(assist.maxPrice)));
+      });
       chips.append(chip);
     }
-    const note = el('p', t.budgetNote, 'assist-note');
-    const details = document.createElement('details');
-    details.append(el('summary', t.moreFilters));
-    const min = document.createElement('input'); min.inputMode='decimal'; min.placeholder=t.minPrice; min.value=assist.minPrice ?? '';
+    const priority = el('div','','priority-switch');
+    priority.setAttribute('role', 'group');
+    priority.setAttribute('aria-label', t.step3);
+    const options = [['price', t.payLess], ['discount', t.topDiscount]];
+    if ((assist.query||'').trim()) options.push(['match', t.bestMatch]);
+    for (const [value, label] of options) {
+      const btn = el('button', label);
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', assist.priority===value ? 'true' : 'false');
+      btn.addEventListener('click', () => { assist.priority = value; persistAssist(); renderAssist(); });
+      priority.append(btn);
+    }
+    const min = document.createElement('input'); min.inputMode='decimal'; min.placeholder=t.minPrice; min.value=assist.minPrice ?? ''; min.setAttribute('aria-label', t.minPrice);
     const store = document.createElement('select');
+    store.setAttribute('aria-label', t.store);
     store.append(new Option(t.store, ''));
     for (const name of [...new Set(currentRows().map(row=>row.store))].sort()) store.append(new Option(name, name));
     store.value = assist.store || '';
@@ -480,35 +551,38 @@ export function mountExperience(ctx) {
     const deals = document.createElement('label');
     const dealsInput = document.createElement('input'); dealsInput.type='checkbox'; dealsInput.checked=assist.dealsOnly;
     deals.append(dealsInput, document.createTextNode(' '+t.dealsOnly));
-    details.append(min, store, stock, deals);
-    const radios = el('div','','priority-grid');
-    const options = [['price', t.payLess], ['discount', t.topDiscount]];
-    if ((assist.query||'').trim()) options.push(['match', t.bestMatch]);
-    for (const [value, label] of options) {
-      const lab = document.createElement('label');
-      const input = document.createElement('input');
-      input.type = 'radio'; input.name = 'assist-priority'; input.value = value; input.checked = assist.priority===value;
-      input.addEventListener('change', () => { assist.priority = value; persistAssist(); renderAssist(); });
-      lab.append(input, document.createTextNode(label));
-      radios.append(lab);
-    }
-    const go = el('button', catalogPending() ? t.catalogWait : countLabel(assistantMatches(currentRows(), {...assist, query:q.value, maxPrice: parseAmount(budget.value) || assist.maxPrice}).length, t.seeN), 'assist-go');
+    const filterBtn = el('button', t.filters, 'assist-filter-btn');
+    filterBtn.type = 'button';
+    filterBtn.setAttribute('aria-expanded', filtersOpen ? 'true' : 'false');
+    filterBtn.addEventListener('click', () => { filtersOpen = !filtersOpen; renderAssist(); });
+    const go = el('button', catalogPending() ? t.catalogWait : t.applyFilters, 'assist-go');
     go.disabled = catalogPending();
     go.type = 'submit';
-    side.append(el('h3', t.step1), qLabel, typeGrid, el('h3', t.step2), budgetLabel, chips, note, details, el('h3', t.step3), radios, err, go);
-    side.addEventListener('submit', event => {
+    form.append(q, budget, chips, priority, filterBtn, go, err);
+    const sheet = el('div','','assist-sheet');
+    sheet.hidden = !filtersOpen;
+    const sheetHead = el('div','','assist-sheet-head');
+    sheetHead.append(el('strong', t.filters));
+    const close = el('button', t.close, 'text-btn'); close.type='button';
+    close.addEventListener('click', () => { filtersOpen = false; renderAssist(); });
+    sheetHead.append(close);
+    const sheetBody = el('div','','assist-sheet-body');
+    sheetBody.append(el('label', t.minPrice), min, el('label', t.store), store, stock, deals);
+    if (compact) sheetBody.append(el('p', t.step3, 'assist-note'), priority.cloneNode(true));
+    const apply = el('button', t.applyFilters, 'assist-go'); apply.type='button';
+    apply.addEventListener('click', () => form.requestSubmit());
+    sheetBody.append(apply);
+    sheet.append(sheetHead, sheetBody);
+    if (compact) {
+      sheet.querySelectorAll('.priority-switch button').forEach((btn, index) => {
+        const value = options[index]?.[0];
+        btn.addEventListener('click', () => { assist.priority = value; persistAssist(); renderAssist(); });
+      });
+    }
+    form.addEventListener('submit', event => {
       event.preventDefault();
-      assist.query = q.value.trim();
-      assist.maxPrice = parseAmount(budget.value);
-      assist.minPrice = parseAmount(min.value);
-      assist.store = store.value;
-      assist.inStockOnly = stockInput.checked;
-      assist.dealsOnly = dealsInput.checked;
-      if (!(assist.productType || assist.query.length>=2)) { err.hidden=false; err.textContent=t.needChoice; return; }
-      if (!assist.maxPrice) { err.hidden=false; err.textContent=t.badAmount; return; }
-      if (assist.minPrice && assist.minPrice>assist.maxPrice) { err.hidden=false; err.textContent=t.minOverMax; return; }
-      assistReady = true;
-      persistAssist();
+      const message = applyAssist(q.value, budget.value, min.value, store.value, stockInput.checked, dealsInput.checked);
+      if (message) { err.hidden=false; err.textContent=message; return; }
       renderAssist();
       announce(resultsLabel(assistMatchesNow().length, money(assist.maxPrice)));
     });
@@ -518,12 +592,16 @@ export function mountExperience(ctx) {
     } else if (catalogPending()) {
       results.append(el('p', t.catalogWait, 'assist-empty'));
     } else if (!assistReady) {
-      results.append(el('p', t.pickFirst, 'assist-empty'));
+      const empty = el('div','','assist-empty assist-start');
+      empty.append(el('h3', t.chooseType), el('p', t.pickFirst));
+      results.append(empty);
     } else {
       if (catalog.partial) results.append(el('p', t.partial, 'assist-note'), retryBtn());
-      results.append(el('h3', resultsLabel(matches.length, money(assist.maxPrice))));
+      const resultsHead = el('div','','assist-results-head');
+      resultsHead.append(el('h3', resultsLabel(matches.length, money(assist.maxPrice))));
+      results.append(resultsHead);
       if (rec?.row) {
-        const recBox = el('div','','assist-rec assist-rec-product');
+        const recBox = el('article','','assist-rec assist-rec-product');
         const photo = document.createElement('button');
         photo.type = 'button';
         photo.className = 'assist-rec-photo';
@@ -536,9 +614,30 @@ export function mountExperience(ctx) {
         const title = el('button', rec.row.name, 'assist-title'); title.type='button';
         title.addEventListener('click', () => ctx.openProductSheet(rec.row));
         copy.append(title);
-        copy.append(ltrValue(money(rec.row.price), 'p', 'catalog-price'), el('p', storeLine(rec.row), 'assist-store'));
+        copy.append(ltrValue(money(rec.row.price), 'p', 'catalog-price'));
+        if (assist.maxPrice && rec.row.price <= assist.maxPrice) {
+          const left = el('p', '', 'assist-remaining');
+          const [before, after] = t.remaining.split('{amount}');
+          const gap = document.createElement('bdi');
+          gap.dir = 'ltr';
+          gap.textContent = money(Math.round((assist.maxPrice - rec.row.price)*100)/100);
+          left.append(document.createTextNode(before), gap, document.createTextNode(after || ''));
+          copy.append(left);
+        }
+        copy.append(el('p', storeLine(rec.row), 'assist-store'));
         if (priceNeedsWarning(rec.row)) copy.append(staleWarning(rec.row));
         copy.append(el('p', recorded ? t.recRecordedShort : rec.reason==='discount' ? t.recDealShort : t.recPriceShort, 'assist-note'));
+        const recActions = el('div','','assist-rec-actions');
+        const storeLink = document.createElement('a');
+        storeLink.className = 'catalog-cta';
+        storeLink.href = rec.row.link; storeLink.target='_blank'; storeLink.rel='sponsored nofollow noopener noreferrer';
+        storeLink.textContent = t.viewStore;
+        storeLink.addEventListener('click', () => recordRecent(storage, {...rec.row, market: ctx.getMarket()}, ctx.getMarket()));
+        const recCompare = el('button', t.compare, 'catalog-compare'); recCompare.type='button';
+        recCompare.dataset.compareLink = rec.row.link;
+        recCompare.addEventListener('click', () => addCompare(rec.row));
+        recActions.append(storeLink, recCompare);
+        copy.append(recActions);
         recBox.append(photo, copy);
         results.append(recBox);
       }
@@ -569,10 +668,10 @@ export function mountExperience(ctx) {
           ? leadPool.filter(row => rowProductType(row)===leadType).slice(0, 3)
           : [];
         if (comparable.length>=2) {
-          const cmp = el('button', t.compareFirst, 'assist-go');
+          const cmp = el('button', t.compareFirst, 'assist-compare-lead');
           cmp.type='button';
           cmp.addEventListener('click', () => { writeActiveCompare(storage, ctx.getMarket(), comparable.map(row => ({...row, market: ctx.getMarket()}))); renderBar(); openCompare(); });
-          results.append(cmp);
+          resultsHead.append(cmp);
         }
         const appendGroup = (rows, heading, note) => {
           if (!rows.length) return;
@@ -586,8 +685,8 @@ export function mountExperience(ctx) {
         if (olderMatches.length) appendGroup(olderMatches.slice(0, freshMatches.length ? 6 : 12), t.olderGroup, freshMatches.length ? t.olderGroupNote : t.recRecordedShort);
       }
     }
-    layout.append(side, results);
-    root.append(head, layout);
+    root.append(head, typeGrid, form, sheet, results);
+    if (filtersOpen) sheet.querySelector('input, select, button')?.focus();
   }
 
   function retryBtn() {
@@ -609,6 +708,7 @@ export function mountExperience(ctx) {
   }
 
   function markPhotoBlend(img) {
+    img.classList.add('photo-blend');
     const apply = (mode) => { img.classList.toggle('photo-blend', mode==='blend'); };
     const fallback = () => apply(/\.(png|webp|svg)(\?|$)/i.test(img.src) ? 'plain' : 'blend');
     const probe = new Image();
@@ -705,7 +805,7 @@ export function mountExperience(ctx) {
     if (priceNeedsWarning(row) && row.price) body.append(staleWarning(row));
     const actions = el('div','','assist-actions');
     const store = document.createElement('a');
-    store.className='catalog-cta'; store.href=row.link; store.target='_blank'; store.rel='sponsored nofollow noopener noreferrer';
+    store.className='catalog-cta assist-store-link'; store.href=row.link; store.target='_blank'; store.rel='sponsored nofollow noopener noreferrer';
     store.textContent=t.viewStore;
     store.addEventListener('click', () => recordRecent(storage, {...row, market: ctx.getMarket()}, ctx.getMarket()));
     const compare = el('button', t.compare, 'catalog-compare'); compare.type='button';
@@ -777,6 +877,61 @@ export function mountExperience(ctx) {
     renderCompare();
   }
 
+  function historyState(points) {
+    const rows = Array.isArray(points) ? points.filter(point => typeof point?.newPrice === 'number' && point.newPrice > 0 && point.date) : [];
+    if (rows.length < 3) return {kind:'insufficient', points: rows};
+    const prices = new Set(rows.map(point => point.newPrice));
+    if (prices.size < 2) return {kind:'flat', points: rows};
+    return {kind:'series', points: rows};
+  }
+
+  function sparkline(points) {
+    const prices = points.map(point => point.newPrice);
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
+    const span = max - min || 1;
+    const coords = prices.map((price, index) => {
+      const x = prices.length===1 ? 0 : (index / (prices.length-1)) * 100;
+      const y = 28 - ((price - min) / span) * 24;
+      return x.toFixed(1)+','+y.toFixed(1);
+    }).join(' ');
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 100 32');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.classList.add('compare-spark');
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    line.setAttribute('fill', 'none');
+    line.setAttribute('stroke', 'currentColor');
+    line.setAttribute('stroke-width', '2');
+    line.setAttribute('points', coords);
+    svg.append(line);
+    return svg;
+  }
+
+  async function paintCompareHistory(row, box) {
+    if (!row.id) { box.textContent = t.historyNone; return; }
+    box.textContent = t.historyLoading;
+    try {
+      const response = await fetch('https://ofertix-api.onrender.com/api/products/'+encodeURIComponent(row.id)+'/price-history', {credentials:'omit', referrerPolicy:'no-referrer'});
+      const json = await response.json();
+      const state = historyState(json?.data?.history);
+      box.replaceChildren();
+      if (state.kind==='insufficient') { box.textContent = t.historyNone; return; }
+      if (state.kind==='flat') { box.append(el('span', t.historyFlat)); return; }
+      box.append(sparkline(state.points));
+      const low = Math.min(...state.points.map(point => point.newPrice));
+      const high = Math.max(...state.points.map(point => point.newPrice));
+      const range = document.createElement('span');
+      const bdi = document.createElement('bdi');
+      bdi.dir = 'ltr';
+      bdi.textContent = money(low)+' – '+money(high);
+      range.append(bdi);
+      box.append(range);
+    } catch {
+      box.textContent = t.historyNone;
+    }
+  }
+
   function renderCompare() {
     const view = document.querySelector('[data-compare-view]');
     const items = readActiveCompare(storage, ctx.getMarket()).map(saved => {
@@ -787,7 +942,9 @@ export function mountExperience(ctx) {
     if (view.hidden) return;
     view.replaceChildren();
     requestPriceRefresh(items);
-    view.append(el('h2', t.compareTitle), el('p', t.similarNote, 'assist-note'));
+    const head = el('div','','compare-head');
+    head.append(el('h2', t.compareTitle), el('p', t.similarNote, 'assist-note'));
+    view.append(head);
     const tools = el('div','','compare-tools');
     const diffs = document.createElement('label');
     const diffsInput = document.createElement('input'); diffsInput.type='checkbox'; diffsInput.checked = compareDiffsOnly;
@@ -804,14 +961,61 @@ export function mountExperience(ctx) {
     tools.append(diffs, save);
     view.append(tools);
     const low = lowestComparablePrice(items);
+    const freshLow = lowestComparablePrice(items.filter(row => priceIsFresh(row)));
+    const decisionLow = freshLow ?? low;
+    const tied = items.filter(item => item.price===decisionLow).length > 1;
+    const deck = el('div','','compare-deck');
+    deck.style.setProperty('--compare-cols', String(items.length));
+    for (const row of items) {
+      const card = el('article','','compare-hero');
+      const winner = !tied && row.price && row.price===decisionLow;
+      if (winner) card.classList.add('is-winner');
+      const media = el('button','','compare-hero-photo');
+      media.type = 'button';
+      media.setAttribute('aria-label', row.name);
+      media.append(productMedia(row));
+      media.addEventListener('click', () => ctx.openProductSheet(row));
+      card.append(media);
+      if (winner) card.append(el('span', priceIsFresh(row) ? t.winner : t.recordedLow, 'compare-winner'));
+      const name = el('strong', row.name); name.dir='auto';
+      card.append(name);
+      if (row.price) card.append(ltrValue(money(row.price), 'p', 'catalog-price'));
+      else card.append(el('p', t.notAvailable, 'catalog-price'));
+      card.append(el('p', storeLine(row), 'assist-store'));
+      if (priceNeedsWarning(row) && row.price) card.append(staleWarning(row));
+      if (assist.maxPrice && row.price) {
+        const share = Math.max(4, Math.min(100, Math.round(row.price / assist.maxPrice * 100)));
+        const meter = el('div','','budget-meter');
+        const track = el('span','','budget-meter-track');
+        const fillBar = el('span','','budget-meter-fill');
+        fillBar.style.width = share+'%';
+        if (row.price > assist.maxPrice) meter.classList.add('is-over');
+        track.append(fillBar);
+        meter.append(track, el('span', fill(t.budgetUsed, {n: String(Math.round(row.price / assist.maxPrice * 100))})));
+        card.append(meter);
+      }
+      const history = el('div','','compare-history');
+      history.append(el('span', t.historyTitle, 'compare-history-label'));
+      const historyBody = el('div','','compare-history-body');
+      history.append(historyBody);
+      card.append(history);
+      paintCompareHistory(row, historyBody);
+      const store = document.createElement('a');
+      store.className = 'catalog-cta';
+      store.href = row.link; store.target='_blank'; store.rel='sponsored nofollow noopener noreferrer';
+      store.textContent = t.viewStore;
+      card.append(store);
+      deck.append(card);
+    }
+    view.append(deck);
     const missing = '—';
     const rows = [
       [t.price, items.map(row => row.price ? money(row.price) : missing)],
       [t.diffLow, items.map(row => {
         if (!row.price || low===null) return missing;
         if (row.price!==low) return '+'+money(row.price-low);
-        const tied = items.filter(item => item.price===low).length > 1;
-        if (tied) return t.samePrice;
+        const same = items.filter(item => item.price===low).length > 1;
+        if (same) return t.samePrice;
         return priceIsFresh(row) ? t.lowestNote : t.recordedLow;
       })],
       [t.discount, items.map(row => row.discount ? row.discount+'%' : missing)],
@@ -823,18 +1027,11 @@ export function mountExperience(ctx) {
       [t.size, items.map(row => row.size || missing)]
     ];
     if (assist.maxPrice) rows.splice(2, 0, [t.budget, items.map(row => row.price ? (row.price<=assist.maxPrice ? t.withinBudget : fill(t.overBudget, {amount: money(row.price-assist.maxPrice)})) : missing)]);
+    const specs = el('details','','compare-specs');
+    specs.open = window.innerWidth >= 800;
+    specs.append(el('summary', t.specs));
     const board = el('div','','compare-board');
     board.style.setProperty('--compare-cols', String(items.length));
-    const sticky = el('div','','compare-sticky');
-    sticky.append(el('div','','compare-sticky-label'));
-    for (const row of items) {
-      const cell = el('div','','compare-product');
-      cell.append(productMedia(row));
-      const name = el('strong', row.name); name.dir='auto';
-      cell.append(name);
-      sticky.append(cell);
-    }
-    board.append(sticky);
     for (const [label, values] of rows) {
       const absent = values.filter(value => value===missing || value===t.availabilityUnknown).length;
       if (absent > values.length / 2) continue;
@@ -855,28 +1052,18 @@ export function mountExperience(ctx) {
       });
       board.append(line);
     }
-    const foot = el('div','','compare-line');
-    foot.append(el('div', t.viewStore, 'compare-line-label'));
-    for (const row of items) {
-      const cell = el('div','','compare-line-value');
-      const a = document.createElement('a');
-      a.className = 'catalog-cta';
-      a.href=row.link; a.target='_blank'; a.rel='sponsored nofollow noopener noreferrer'; a.textContent=t.viewStore;
-      cell.append(a); foot.append(cell);
-    }
-    board.append(foot);
+    specs.append(board);
     const paintDiffs = () => {
-      board.querySelector('.compare-same-note')?.remove();
+      specs.querySelector('.compare-same-note')?.remove();
       if (!diffsInput.checked) return;
-      const note = el('p', t.sameHidden, 'assist-note compare-same-note');
-      board.after(note);
+      specs.append(el('p', t.sameHidden, 'assist-note compare-same-note'));
     };
     diffsInput.addEventListener('change', () => {
       compareDiffsOnly = diffsInput.checked;
       renderCompare();
     });
     paintDiffs();
-    view.append(board);
+    view.append(specs);
     view.append(el('p', document.querySelector('.catalog-foot')?.textContent || '', 'assist-note'));
   }
 
@@ -897,7 +1084,8 @@ export function mountExperience(ctx) {
     page.replaceChildren();
     const head = el('div','','account-page-head');
     const title = el('div','','account-title');
-    title.append(el('p', t.localOnly, 'assist-kicker'), el('h2', t.account), el('p', ctx.formatMarket(), 'assist-note'));
+    const account = readAccount(storage);
+    title.append(el('p', t.savedSpace, 'assist-kicker'), el('h2', account?.name ? account.name : t.account), el('p', t.localOnly+' · '+ctx.formatMarket(), 'assist-note'));
     head.append(title);
     if (!storageWritable(storage)) head.append(el('p', t.storageFail, 'assist-error'));
     page.append(head);
@@ -978,25 +1166,23 @@ export function mountExperience(ctx) {
     const favs = marketRows(readFavorites(storage));
     const recent = readRecent(storage, ctx.getMarket());
     const saved = readComparisons(storage)[ctx.getMarket()].saved;
-    if (favs.length || recent.length || saved.length) {
-      const stats = el('div','','account-stats');
-      for (const [n, label, href] of [[favs.length, t.favorites, '#mi-cuenta/favoritos'], [recent.length, t.recent, '#mi-cuenta/vistos'], [saved.length, t.comparisons, '#mi-cuenta/comparaciones']]) {
-        if (!n) continue;
-        const a = document.createElement('a'); a.href=href; a.append(el('strong', String(n)), el('span', label)); stats.append(a);
-      }
-      main.append(stats);
+    const stats = el('div','','account-stats');
+    for (const [n, label, href] of [[favs.length, t.favorites, '#mi-cuenta/favoritos'], [recent.length, t.recent, '#mi-cuenta/vistos'], [saved.length, t.comparisons, '#mi-cuenta/comparaciones']]) {
+      const a = document.createElement('a'); a.href=href; a.append(el('strong', String(n)), el('span', label)); stats.append(a);
     }
+    main.append(stats);
     const last = readAssistant(storage, ctx.getMarket());
     if (last && (last.productType || last.query) && last.maxPrice) {
-      const card = el('div','','assist-rec');
-      card.append(el('h3', t.continueSearch), el('p', [last.query, last.productType && productTypeLabel(last.productType==='sunglasses'||last.productType==='eyeglasses'?'glasses':last.productType, ctx.language), money(last.maxPrice)].filter(Boolean).join(' · ')));
+      const card = el('div','','account-continue');
+      const copy = el('div','','account-continue-copy');
+      copy.append(el('h3', t.continueSearch), el('p', [last.query, last.productType && productTypeLabel(last.productType==='sunglasses'||last.productType==='eyeglasses'?'glasses':last.productType, ctx.language), money(last.maxPrice)].filter(Boolean).join(' · ')));
       const go = el('button', t.continueBtn, 'assist-go'); go.type='button';
       go.addEventListener('click', () => { assist={...last}; assistReady=true; location.hash='asistente'; renderAssist(); });
-      card.append(go); main.append(card);
+      card.append(copy, go); main.append(card);
     }
     if (!favs.length && !recent.length && !saved.length) {
       const empty = el('div','','account-empty');
-      empty.append(el('h3', t.emptyDash), el('p', t.emptyDashLead));
+      empty.append(el('p', t.savedSpace, 'assist-kicker'), el('h3', t.emptyDash), el('p', t.emptyDashLead));
       const actions = el('div','','account-empty-actions');
       const explore = el('a', t.explore, 'assist-go'); explore.href='#catalog';
       const assistGo = el('a', t.findBudget, 'assist-entry'); assistGo.href='#asistente';
@@ -1009,14 +1195,26 @@ export function mountExperience(ctx) {
     if (favs.length) {
       main.append(sectionHead(t.favorites, '#mi-cuenta/favoritos'));
       renderFavs(main, true);
+    } else {
+      const empty = el('div','','account-empty account-empty-inline');
+      empty.append(el('h3', t.emptyFav), el('p', t.emptyFavLead));
+      main.append(empty);
     }
     if (recent.length) {
       main.append(sectionHead(t.recent, '#mi-cuenta/vistos'));
       renderRecent(main, true);
     }
-    if (saved[0]) {
+    if (saved.length) {
       main.append(sectionHead(t.comparisons, '#mi-cuenta/comparaciones'));
-      main.append(compareCard(saved[0]));
+      const grid = el('div','','saved-grid');
+      for (const entry of saved.slice(0, 2)) grid.append(compareCard(entry));
+      main.append(grid);
+    } else {
+      const empty = el('div','','account-empty account-empty-inline');
+      empty.append(el('h3', t.emptyCompare));
+      const go = el('a', t.findCompare, 'assist-go'); go.href='#asistente';
+      empty.append(go);
+      main.append(empty);
     }
   }
 
@@ -1111,10 +1309,12 @@ export function mountExperience(ctx) {
 
   function paintFavs(main, favs) {
     if (!favs.length) {
-      const empty = el('div','','assist-empty');
+      const empty = el('div','','account-empty');
       empty.append(el('h3', t.emptyFav), el('p', t.emptyFavLead));
       const go = el('a', t.explore, 'assist-go'); go.href='#catalog';
-      empty.append(go); main.append(empty); return;
+      empty.append(go); main.append(empty);
+      renderSuggestions(main);
+      return;
     }
     const grid = el('div','','saved-list');
     for (const row of favs) grid.append(savedCard(row, 'fav'));
@@ -1134,7 +1334,13 @@ export function mountExperience(ctx) {
       const go = el('a', t.explore, 'assist-go'); go.href='#catalog';
       empty.append(go); main.append(empty); return;
     }
-    const groups = groupRecentByDay(preview ? recent.slice(0, window.innerWidth<700?2:4) : recent);
+    if (preview) {
+      const rail = el('div','','recent-rail');
+      for (const row of recent.slice(0, 8)) rail.append(savedCard(row, 'recent'));
+      main.append(rail);
+      return;
+    }
+    const groups = groupRecentByDay(recent);
     for (const [key, label] of [['today', t.today], ['yesterday', t.yesterday], ['earlier', t.earlier]]) {
       if (!groups[key].length) continue;
       main.append(el('h3', label));
@@ -1146,7 +1352,13 @@ export function mountExperience(ctx) {
 
   function compareCard(entry) {
     const card = el('article','','saved-compare');
-    card.append(el('h3', entry.name), el('p', entry.items.length+' · '+new Date(entry.createdAt).toLocaleDateString(ctx.language), 'assist-note'));
+    const thumbs = el('div','','saved-compare-thumbs');
+    for (const item of entry.items || []) {
+      const thumb = el('span','','saved-compare-thumb');
+      thumb.append(productMedia(item));
+      thumbs.append(thumb);
+    }
+    card.append(thumbs, el('h3', entry.name), el('p', entry.items.length+' · '+new Date(entry.createdAt).toLocaleDateString(ctx.language), 'assist-note'));
     const open = el('button', t.open, 'assist-go'); open.type='button';
     open.addEventListener('click', () => { writeActiveCompare(storage, ctx.getMarket(), entry.items); renderBar(); openCompare(); });
     const rename = el('button', t.rename); rename.type='button';
@@ -1160,9 +1372,12 @@ export function mountExperience(ctx) {
   function renderSavedCompares(main) {
     const saved = readComparisons(storage)[ctx.getMarket()].saved;
     if (!saved.length) {
-      main.append(el('p', t.emptyCompare));
-      const go = el('a', t.findCompare, 'assist-go'); go.href='#catalog';
-      main.append(go); return;
+      const empty = el('div','','account-empty');
+      empty.append(el('h3', t.emptyCompare), el('p', t.emptyDashLead));
+      const go = el('a', t.findCompare, 'assist-go'); go.href='#asistente';
+      empty.append(go); main.append(empty);
+      renderSuggestions(main);
+      return;
     }
     const grid = el('div','','saved-grid');
     for (const entry of saved) grid.append(compareCard(entry));
