@@ -405,7 +405,7 @@ async function loadCatalogIndex(market, signal) {
   if (!Object.hasOwn(currencies,market)) return null;
   if (indexMemory.has(market)) return indexMemory.get(market);
   const url=new URL('./catalog-index/'+market+'.json', import.meta.url);
-  url.searchParams.set('v', '20261227-52');
+  url.searchParams.set('v', '20261227-56');
   let data=null;
   try {
     const response=await fetch(url,{signal,credentials:'omit',cache:'no-cache'});
@@ -741,27 +741,58 @@ function mount() {
     const rail=document.querySelector('[data-home-pick-grid]');
     const section=document.querySelector('[data-home-picks]');
     if(!rail || !section) return;
+    let promos=section.querySelector('[data-home-promos]');
+    if(!promos) {
+      promos=document.createElement('div');
+      promos.className='home-promos';
+      promos.dataset.homePromos='';
+      section.append(promos);
+    }
+    let more=section.querySelector('[data-home-pick-more]');
+    if(!more) {
+      more=document.createElement('ul');
+      more.className='store-pick-grid';
+      more.dataset.homePickMore='';
+      section.append(more);
+    }
     const heroRows=[...document.querySelectorAll('[data-hero-stage] .store-hero-shot')];
     const heroLinks=new Set((document.querySelector('[data-hero-stage]')?.dataset.heroLinks||'').split(' ').filter(Boolean));
     const heroImages=new Set(heroRows.map(figure=>figure.querySelector('img')?.src).filter(Boolean));
     const heroNames=new Set(heroRows.map(figure=>normalize(figure.querySelector('.store-hero-name')?.textContent||'')).filter(Boolean));
     const repeatsHero=row=>heroLinks.has(row.link) || heroImages.has(row.image) || heroNames.has(normalize(row.name||''));
+    const promoCopy={
+      es:{ad:'Publicidad', note:'Publicidad. Algunos enlaces son de afiliado. La tienda confirma el precio final.', store:'Ver tienda', home:'Hogar', glasses:'Gafas'},
+      en:{ad:'Ad', note:'Advertising. Some links are affiliate links. The store confirms the final price.', store:'View store', home:'Home', glasses:'Glasses'},
+      fr:{ad:'Publicité', note:'Publicité. Certains liens sont affiliés. La boutique confirme le prix final.', store:'Voir la boutique', home:'Maison', glasses:'Lunettes'},
+      ar:{ad:'إعلان', note:'إعلان. بعض الروابط تابعة. يؤكد المتجر السعر النهائي.', store:'عرض المتجر', home:'المنزل', glasses:'نظارات'}
+    }[language]||{ad:'Publicidad', note:'Publicidad. Algunos enlaces son de afiliado. La tienda confirma el precio final.', store:'Ver tienda', home:'Hogar', glasses:'Gafas'};
+    const promoPool=sourceRows.filter(row=>row.image && row.price && row.link && !row.stale && presentable(row));
+    const promoUsed=row=>repeatsHero(row);
+    const homePromo=promoPool.find(row=>/biombo divisor de ambientes 6 paneles/i.test(row.name||'') && !promoUsed(row))
+      || promoPool.find(row=>/biombo/i.test(row.name||'') && !promoUsed(row))
+      || promoPool.find(row=>(row.category||'')==='home' && !promoUsed(row));
+    const glassesPromo=promoPool.find(row=>/SJC177V/i.test(row.name||'') && row.link!==homePromo?.link && !promoUsed(row))
+      || promoPool.find(row=>/gafa|glasses|sunglass|cavalli/i.test(row.name||'') && row.link!==homePromo?.link && !promoUsed(row))
+      || promoPool.find(row=>(row.category||'')==='fashion' && row.link!==homePromo?.link && !promoUsed(row))
+      || promoPool.find(row=>row.link!==homePromo?.link && !promoUsed(row));
+    const promoRows=[homePromo, glassesPromo].filter(Boolean);
+    const promoLinks=new Set(promoRows.map(row=>row.link));
     const picks=[];
     for(const row of pool) {
-      if(repeatsHero(row)) continue;
+      if(repeatsHero(row) || promoLinks.has(row.link)) continue;
       if(picks.some(item=>item.category===row.category) && picks.length<6) continue;
       picks.push(row);
       if(picks.length===8) break;
     }
     if(picks.length<4) {
       for(const row of pool) {
-        if(repeatsHero(row) || picks.includes(row)) continue;
+        if(repeatsHero(row) || promoLinks.has(row.link) || picks.includes(row)) continue;
         picks.push(row);
         if(picks.length===8) break;
       }
     }
     section.hidden=picks.length<4;
-    rail.replaceChildren(...picks.map(row=>{
+    const pickCard=row=>{
       const item=el('li','','store-pick');
       const photo=el('button','','store-pick-photo');
       photo.type='button';
@@ -787,7 +818,53 @@ function mount() {
       visit.textContent=t[3];
       item.append(photo, price, name, store, visit);
       return item;
-    }));
+    };
+    const lead=picks.slice(0, 4);
+    const rest=picks.slice(4);
+    rail.replaceChildren(...lead.map(pickCard));
+    more.replaceChildren(...rest.map(pickCard));
+    more.hidden=!rest.length;
+    if(promoRows.length===2) {
+      const note=el('p', promoCopy.note, 'home-promo-note');
+      const row=el('div','','promo-row');
+      for(const [index, item] of promoRows.entries()) {
+        const banner=document.createElement('a');
+        banner.className=index===0 ? 'promo-banner promo-home' : 'promo-banner promo-gafas';
+        banner.href=item.link;
+        banner.target='_blank';
+        banner.rel='sponsored nofollow noopener noreferrer';
+        const copy=el('div','','promo-copy');
+        copy.append(el('p', promoCopy.ad, 'promo-ad'));
+        const glassesItem=/gafa|glasses|sunglass|cavalli|SJC177V/i.test(item.name||'');
+        copy.append(el('p', index===0 ? promoCopy.home : (glassesItem ? promoCopy.glasses : (categoryLabels[item.category]||promoCopy.glasses)), 'promo-kicker'));
+        const title=el('h3', item.name, 'promo-title');
+        title.dir='auto';
+        const meta=el('p','','promo-meta');
+        meta.dir='ltr';
+        const storeName=document.createElement('span');
+        storeName.dir='auto';
+        storeName.textContent=item.store;
+        const price=document.createElement('span');
+        price.className='promo-price';
+        price.dir='ltr';
+        price.textContent=formatPrice(item.price, currencies[market.value], language);
+        meta.append(storeName, document.createTextNode(' · '), price);
+        const cta=el('span', promoCopy.store, 'promo-cta');
+        copy.append(title, meta, cta);
+        const media=el('div','','promo-media');
+        const photo=storefrontPhoto(item);
+        photo.alt=item.name;
+        photo.addEventListener('error',()=>{ banner.hidden=true; },{once:true});
+        media.append(photo);
+        banner.append(copy, media);
+        row.append(banner);
+      }
+      promos.replaceChildren(note, row);
+      promos.hidden=false;
+    } else {
+      promos.replaceChildren();
+      promos.hidden=true;
+    }
   }
   function renderSidebar() {
     if(categoryList) {
