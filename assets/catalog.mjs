@@ -401,23 +401,27 @@ async function loadCatalogIndex(market, signal) {
   if (!Object.hasOwn(currencies,market)) return null;
   if (indexMemory.has(market)) return indexMemory.get(market);
   const url=new URL('./catalog-index/'+market+'.json', import.meta.url);
+  url.searchParams.set('v', '20261227-10');
   let data=null;
   try {
-    if (typeof caches!=='undefined') {
-      const cache=await caches.open('alvenook-catalog-index-v2');
-      const cached=await cache.match(url.href);
-      if (cached) data=await cached.json();
-      const refresh=fetch(url,{credentials:'omit'}).then(async response=>{
-        if (!response.ok) return null;
-        await cache.put(url.href, response.clone());
-        return response.json();
-      }).catch(()=>null);
-      if (!data) data=await refresh;
-      else refresh.catch(()=>{});
+    const response=await fetch(url,{signal,credentials:'omit',cache:'no-cache'});
+    if (response.ok) {
+      data=await response.json();
+      if (typeof caches!=='undefined') {
+        const cache=await caches.open('alvenook-catalog-index-v3');
+        await cache.put(url.href, new Response(JSON.stringify(data), {headers:{'Content-Type':'application/json'}}));
+      }
     }
   } catch {}
+  if (!data && typeof caches!=='undefined') {
+    try {
+      const cache=await caches.open('alvenook-catalog-index-v3');
+      const cached=await cache.match(url.href);
+      if (cached) data=await cached.json();
+    } catch {}
+  }
   if (!data) {
-    const response=await fetch(url,{signal,credentials:'omit'});
+    const response=await fetch(url,{signal,credentials:'omit',cache:'no-cache'});
     if (!response.ok) return null;
     data=await response.json();
   }

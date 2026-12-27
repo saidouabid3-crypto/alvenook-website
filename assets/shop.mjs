@@ -51,7 +51,7 @@ const TYPE_RULES = [
   ['sleeves', /tote sleeve|laptop sleeve|funda.*portatil|funda.*laptop|computer accessories/],
   ['knives', /cuchillo|navaja|\bknife\b|cuchillas/],
   ['sleepmasks', /antifaz|eye masks?|sleeping aids|masque de nuit/],
-  ['wine', /\bvino\b|\bwine\b|\bvin\b/],
+  ['wine', /^(?!.*vinagre)(?!.*vinegar).*(?:\bvino\b|\bwine\b|\bvin\b)/],
   ['spirits', /licor|licores|whisky|whiskey|vodka|ginebra|\bgin\b|\bron\b|\brum\b|tequila|cognac|brandy|spirits|alcohol de alta/],
   ['underwear', /underwear|ropa interior|sous-vetement|braga/],
   ['waterfilters', /water filters?|water dispensing|filtro de agua|osmosis/],

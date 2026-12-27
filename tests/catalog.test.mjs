@@ -243,6 +243,8 @@ test('portable accessories are not classified as laptops',async()=>{
   const {inferProductType}=await import('../assets/shop.mjs');
   assert.equal(inferProductType({name:'VEVOR Soporte para Armas de Fuego Portátil y Plegable'}),'other');
   assert.equal(inferProductType({name:'Lenovo ThinkPad X390'}),'laptops');
+  assert.equal(inferProductType({name:'Vinagre de Vino', categoryName:'Vino'}),'other');
+  assert.equal(inferProductType({name:'Remelluri Reserva', categoryName:'Vino'}),'wine');
 });
 test('assistant stays inside budget and recommendations use only catalog prices',async()=>{
   const {assistantMatches, recommendFromMatches, compareCompatibility}=await import('../assets/shop.mjs');
