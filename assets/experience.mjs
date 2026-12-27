@@ -1,0 +1,912 @@
+import {
+  readAccount, writeAccount, clearAccount, clearLocalData, readFavorites, toggleFavoriteState,
+  removeFavorite, isFavorite, setFavoriteWatch, favoriteMarket, readRecent, recordRecent,
+  clearRecent, readActiveCompare, writeActiveCompare, readComparisons, saveComparison,
+  renameComparison, removeComparison, readAssistant, writeAssistant, readPrefs, writePrefs,
+  storageWritable
+} from './account.mjs';
+import {
+  COMPARE_LIMIT, assistantMatches, sortAssistant, recommendFromMatches, resultBadges,
+  cheapestAboveBudget, typesFromRows, compareCompatibility, priceDelta, lowestComparablePrice,
+  comparisonDiffers, defaultComparisonName, inferProductType, productTypeLabel, parseAmount,
+  groupRecentByDay
+} from './shop.mjs';
+
+const currencies = Object.freeze({es:'EUR', us:'USD'});
+function formatPrice(n, currency, language) {
+  const locale=language==='ar'?'ar-u-nu-latn':language==='es'?'es-ES':language==='fr'?'fr-FR':language==='en'?'en-GB':language;
+  try { return new Intl.NumberFormat(locale,{style:'currency',currency,currencyDisplay:'narrowSymbol',useGrouping:true}).format(n); }
+  catch { return n.toFixed(2)+' '+currency; }
+}
+function barcodeDigits(value) {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  return digits.length >= 8 && digits.length <= 14 ? digits : '';
+}
+
+const copy = {
+  es: {
+    assistKicker:'Asistente de compra', assistTitle:'Encuentra un producto para tu presupuesto',
+    assistLead:'Elige qué buscas y cuánto quieres gastar. Te mostramos productos reales del mercado',
+    findBudget:'Encontrar según mi presupuesto', scan:'Buscar por código', scanHint:'Escribe o escanea un código de barras',
+    step1:'¿Qué buscas?', step2:'¿Cuánto quieres gastar?', step3:'¿Qué priorizas?',
+    productOrBrand:'Producto o marca', needChoice:'Elige un tipo de producto o escribe qué buscas.',
+    seeAll:'Ver todos', budgetMax:'Presupuesto máximo por producto', budgetNote:'Presupuesto por producto. El envío no está incluido; confírmalo en la tienda.',
+    badAmount:'Introduce un importe mayor que 0.', minOverMax:'El precio mínimo no puede superar el máximo.',
+    moreFilters:'Más filtros', minPrice:'Precio mínimo', store:'Tienda', stockOnly:'Solo con stock confirmado',
+    dealsOnly:'Solo ofertas con descuento', payLess:'Pagar lo menos posible', topDiscount:'Mayor descuento',
+    bestMatch:'Mejor coincidencia', seeN:'Ver {n} productos', pickFirst:'Elige un producto y tu presupuesto para ver opciones.',
+    resultsUntil:'{n} productos hasta {price}', underBudget:'{amount} por debajo de tu presupuesto',
+    lowest:'Precio más bajo', highestOff:'Mayor descuento', compareFirst:'Comparar las 3 primeras',
+    oneOnly:'Solo hay un producto que cumple estos criterios.', none:'No hay productos de este tipo dentro de tu presupuesto.',
+    clearExtra:'Quitar filtros adicionales', changeBudget:'Cambiar presupuesto', seeCheapest:'Ver el más económico: {price}',
+    partial:'Mostrando resultados parciales del catálogo.', retry:'Reintentar', loadFail:'No se pudo cargar el catálogo.',
+    compare:'Comparar', compareN:'Comparar ({n})', addAnother:'Añade otro producto', clear:'Borrar',
+    compareTitle:'Comparar productos', saveCompare:'Guardar comparación', addProduct:'Añadir producto',
+    diffsOnly:'Mostrar solo diferencias', notAvailable:'No disponible', withinBudget:'Dentro del presupuesto',
+    overBudget:'Supera el presupuesto en {amount}', lowestNote:'Precio más bajo',
+    lowestApprox:'Precio más bajo según los datos disponibles', similarNote:'Comparación de productos similares, no del mismo artículo en varias tiendas.',
+    limitCompare:'Puedes comparar hasta 3 productos. Quita uno para añadir otro.',
+    typeClash:'Estos productos son de tipos distintos.', cancel:'Cancelar', newCompare:'Empezar una comparación nueva',
+    unconfirmed:'No podemos confirmar que estos productos sean similares. ¿Compararlos de todos modos?',
+    savedCompare:'Comparación guardada', seeAccount:'Ver en Mi cuenta', compareLimitSaved:'Has guardado 10 comparaciones. Elimina una para guardar otra.',
+    account:'Mi cuenta', overview:'Resumen', favorites:'Favoritos', recent:'Vistos recientemente',
+    comparisons:'Comparaciones', prefs:'Preferencias', localOnly:'Guardado solo en este navegador',
+    continueSearch:'Continuar mi búsqueda', continueBtn:'Continuar', seeAllItems:'Ver todo',
+    savedAt:'Guardado a {price}', lastSaved:'Último precio guardado', dropped:'Ha bajado {amount} desde que lo guardaste',
+    risen:'Ha subido {amount} desde que lo guardaste', watch:'Mostrar cambios de precio aquí',
+    noNotify:'No enviamos notificaciones.', removed:'Producto eliminado', undo:'Deshacer',
+    favLimit:'Has alcanzado el límite de 80 favoritos. Quita un producto para guardar otro.',
+    emptyFav:'Aún no tienes favoritos', emptyFavLead:'Pulsa el corazón de un producto para guardarlo aquí.',
+    explore:'Explorar productos', emptyRecent:'Aquí aparecerán los productos que consultes.',
+    clearHistory:'Borrar historial', confirmHistory:'Se borrará el historial de vistos. Los favoritos se quedan.',
+    emptyCompare:'No tienes comparaciones guardadas.', findCompare:'Buscar productos para comparar',
+    open:'Abrir', rename:'Cambiar nombre', remove:'Eliminar', today:'Hoy', yesterday:'Ayer', earlier:'Anteriores',
+    saveRecent:'Guardar productos vistos recientemente', clearAll:'Borrar datos locales',
+    clearAsk:'Se borrarán tus favoritos, productos vistos, comparaciones y preferencias de este navegador.',
+    clearYes:'Borrar todo', name:'Nombre', email:'Email', market:'Mercado', language:'Idioma', save:'Guardar perfil',
+    storageFail:'No se pueden guardar los cambios en este navegador. Se perderán al cerrar la página.',
+    otherMarket:'Ver elementos guardados en {market}', viewStore:'Ver en tienda', details:'Detalles',
+    close:'Cerrar', edit:'Editar', searchFav:'Buscar en favoritos', recentSort:'Guardados recientemente',
+    priceAsc:'Menor precio', priceDesc:'Mayor precio', recommend:'Recomendación según el catálogo',
+    recPrice:'El precio más bajo entre las coincidencias actuales es {price}.',
+    recDeal:'El mayor descuento verificado entre las coincidencias actuales es {n}%.',
+    availabilityUnknown:'Disponibilidad no confirmada', inStock:'Stock confirmado', outStock:'Sin stock',
+    approx:'Precio aprox.', stalePrice:'Precio de hace más de 30 días', camera:'Usar cámara', barcodeGo:'Buscar código', noCamera:'Este navegador no puede leer códigos con la cámara. Escribe el número.',
+    price:'Precio', diffLow:'Diferencia con el precio más bajo', budget:'Presupuesto', discount:'Descuento',
+    brand:'Marca', type:'Tipo de producto', availability:'Disponibilidad', updated:'Actualización del precio', size:'Tamaño',
+    stepOf:'Paso {n} de 3', back:'Atrás', next:'Continuar', showResults:'Ver {n} productos'
+  }
+};
+copy.en = {...copy.es,
+  assistKicker:'Shopping assistant', assistTitle:'Find a product for your budget',
+  assistLead:'Choose what you want and how much you want to spend. We show real products from',
+  findBudget:'Find by budget', scan:'Search by barcode', scanHint:'Type or scan a barcode',
+  step1:'What are you looking for?', step2:'How much do you want to spend?', step3:'What matters most?',
+  productOrBrand:'Product or brand', needChoice:'Choose a product type or type what you are looking for.',
+  seeAll:'See all', budgetMax:'Maximum budget per product', budgetNote:'Budget per product. Shipping is not included; confirm it at the store.',
+  badAmount:'Enter an amount greater than 0.', minOverMax:'The minimum price cannot be higher than the maximum.',
+  moreFilters:'More filters', minPrice:'Minimum price', store:'Store', stockOnly:'Confirmed stock only',
+  dealsOnly:'Discounted offers only', payLess:'Pay as little as possible', topDiscount:'Highest discount',
+  bestMatch:'Best match', seeN:'See {n} products', pickFirst:'Choose a product and your budget to see options.',
+  resultsUntil:'{n} products up to {price}', underBudget:'{amount} below your budget',
+  lowest:'Lowest price', highestOff:'Highest discount', compareFirst:'Compare the first 3',
+  oneOnly:'Only one product matches these criteria.', none:'No products of this type are within your budget.',
+  clearExtra:'Remove extra filters', changeBudget:'Change budget', seeCheapest:'See the cheapest: {price}',
+  partial:'Showing partial catalog results.', retry:'Try again', loadFail:'The catalog could not be loaded.',
+  compare:'Compare', compareN:'Compare ({n})', addAnother:'Add another product', clear:'Clear',
+  compareTitle:'Compare products', saveCompare:'Save comparison', addProduct:'Add product',
+  diffsOnly:'Show differences only', notAvailable:'Not available', withinBudget:'Within budget',
+  overBudget:'Over budget by {amount}', lowestNote:'Lowest price',
+  lowestApprox:'Lowest price according to the available data', similarNote:'Comparison of similar products, not the same item across stores.',
+  limitCompare:'You can compare up to 3 products. Remove one to add another.',
+  typeClash:'These products are different types.', cancel:'Cancel', newCompare:'Start a new comparison',
+  unconfirmed:'We cannot confirm that these products are similar. Compare them anyway?',
+  savedCompare:'Comparison saved', seeAccount:'See in My account', compareLimitSaved:'You have saved 10 comparisons. Delete one to save another.',
+  account:'My account', overview:'Overview', favorites:'Favourites', recent:'Recently viewed',
+  comparisons:'Comparisons', prefs:'Preferences', localOnly:'Saved only in this browser',
+  continueSearch:'Continue my search', continueBtn:'Continue', seeAllItems:'See all',
+  savedAt:'Saved at {price}', lastSaved:'Last saved price', dropped:'Down {amount} since you saved it',
+  risen:'Up {amount} since you saved it', watch:'Show price changes here',
+  noNotify:'We do not send notifications.', removed:'Product removed', undo:'Undo',
+  favLimit:'You have reached the 80 favourite limit. Remove a product to save another.',
+  emptyFav:'You have no favourites yet', emptyFavLead:'Tap the heart on a product to save it here.',
+  explore:'Explore products', emptyRecent:'Products you open will appear here.',
+  clearHistory:'Clear history', confirmHistory:'Recently viewed items will be cleared. Favourites stay.',
+  emptyCompare:'You have no saved comparisons.', findCompare:'Find products to compare',
+  open:'Open', rename:'Rename', remove:'Remove', today:'Today', yesterday:'Yesterday', earlier:'Earlier',
+  saveRecent:'Save recently viewed products', clearAll:'Clear local data',
+  clearAsk:'Your favourites, viewed products, comparisons and preferences in this browser will be deleted.',
+  clearYes:'Delete everything', name:'Name', email:'Email', market:'Market', language:'Language', save:'Save profile',
+  storageFail:'Changes cannot be saved in this browser. They will be lost when you close the page.',
+  otherMarket:'See items saved in {market}', viewStore:'View at retailer', details:'Details',
+  close:'Close', edit:'Edit', searchFav:'Search favourites', recentSort:'Recently saved',
+  priceAsc:'Lowest price', priceDesc:'Highest price', recommend:'Recommendation from the catalog',
+  recPrice:'The lowest price among the current matches is {price}.',
+  recDeal:'The highest verified discount among the current matches is {n}%.',
+  availabilityUnknown:'Availability not confirmed', inStock:'Stock confirmed', outStock:'Out of stock',
+  approx:'Approx. price', stalePrice:'Price older than 30 days', camera:'Use camera', barcodeGo:'Search barcode', noCamera:'This browser cannot read barcodes with the camera. Type the number.',
+  price:'Price', diffLow:'Difference from the lowest price', budget:'Budget', discount:'Discount',
+  brand:'Brand', type:'Product type', availability:'Availability', updated:'Price update', size:'Size',
+  stepOf:'Step {n} of 3', back:'Back', next:'Continue', showResults:'See {n} products'
+};
+copy.fr = {...copy.es,
+  assistKicker:'Assistant d’achat', assistTitle:'Trouvez un produit pour votre budget',
+  assistLead:'Choisissez ce que vous cherchez et combien vous voulez dépenser. Nous montrons des produits réels du marché',
+  findBudget:'Trouver selon mon budget', scan:'Chercher par code', scanHint:'Saisissez ou scannez un code-barres',
+  step1:'Que recherchez-vous ?', step2:'Combien voulez-vous dépenser ?', step3:'Quelle est votre priorité ?',
+  productOrBrand:'Produit ou marque', needChoice:'Choisissez un type de produit ou écrivez ce que vous cherchez.',
+  seeAll:'Voir tout', budgetMax:'Budget maximum par produit', budgetNote:'Budget par produit. La livraison n’est pas incluse ; confirmez-la dans la boutique.',
+  badAmount:'Saisissez un montant supérieur à 0.', minOverMax:'Le prix minimum ne peut pas dépasser le maximum.',
+  moreFilters:'Plus de filtres', minPrice:'Prix minimum', store:'Boutique', stockOnly:'Stock confirmé uniquement',
+  dealsOnly:'Offres en réduction uniquement', payLess:'Payer le moins possible', topDiscount:'Plus forte remise',
+  bestMatch:'Meilleure correspondance', seeN:'Voir {n} produits', pickFirst:'Choisissez un produit et votre budget pour voir des options.',
+  resultsUntil:'{n} produits jusqu’à {price}', underBudget:'{amount} sous votre budget',
+  lowest:'Prix le plus bas', highestOff:'Plus forte remise', compareFirst:'Comparer les 3 premiers',
+  oneOnly:'Un seul produit correspond à ces critères.', none:'Aucun produit de ce type n’entre dans votre budget.',
+  clearExtra:'Retirer les filtres supplémentaires', changeBudget:'Changer le budget', seeCheapest:'Voir le moins cher : {price}',
+  partial:'Affichage de résultats partiels du catalogue.', retry:'Réessayer', loadFail:'Le catalogue n’a pas pu être chargé.',
+  compare:'Comparer', compareN:'Comparer ({n})', addAnother:'Ajoutez un autre produit', clear:'Effacer',
+  compareTitle:'Comparer les produits', saveCompare:'Enregistrer la comparaison', addProduct:'Ajouter un produit',
+  diffsOnly:'Afficher uniquement les différences', notAvailable:'Non disponible', withinBudget:'Dans le budget',
+  overBudget:'Dépasse le budget de {amount}', lowestNote:'Prix le plus bas',
+  lowestApprox:'Prix le plus bas selon les données disponibles', similarNote:'Comparaison de produits similaires, pas du même article dans plusieurs boutiques.',
+  limitCompare:'Vous pouvez comparer jusqu’à 3 produits. Retirez-en un pour en ajouter un autre.',
+  typeClash:'Ces produits sont de types différents.', cancel:'Annuler', newCompare:'Commencer une nouvelle comparaison',
+  unconfirmed:'Nous ne pouvons pas confirmer que ces produits sont similaires. Les comparer quand même ?',
+  savedCompare:'Comparaison enregistrée', seeAccount:'Voir dans Mon compte', compareLimitSaved:'Vous avez enregistré 10 comparaisons. Supprimez-en une pour en enregistrer une autre.',
+  account:'Mon compte', overview:'Aperçu', favorites:'Favoris', recent:'Vus récemment',
+  comparisons:'Comparaisons', prefs:'Préférences', localOnly:'Enregistré uniquement dans ce navigateur',
+  continueSearch:'Continuer ma recherche', continueBtn:'Continuer', seeAllItems:'Tout voir',
+  savedAt:'Enregistré à {price}', lastSaved:'Dernier prix enregistré', dropped:'A baissé de {amount} depuis l’enregistrement',
+  risen:'A augmenté de {amount} depuis l’enregistrement', watch:'Afficher les changements de prix ici',
+  noNotify:'Nous n’envoyons pas de notifications.', removed:'Produit retiré', undo:'Annuler',
+  favLimit:'Vous avez atteint la limite de 80 favoris. Retirez un produit pour en enregistrer un autre.',
+  emptyFav:'Vous n’avez pas encore de favoris', emptyFavLead:'Touchez le cœur d’un produit pour l’enregistrer ici.',
+  explore:'Explorer les produits', emptyRecent:'Les produits que vous ouvrez apparaîtront ici.',
+  clearHistory:'Effacer l’historique', confirmHistory:'L’historique des produits vus sera effacé. Les favoris restent.',
+  emptyCompare:'Vous n’avez pas de comparaisons enregistrées.', findCompare:'Chercher des produits à comparer',
+  open:'Ouvrir', rename:'Renommer', remove:'Supprimer', today:'Aujourd’hui', yesterday:'Hier', earlier:'Plus tôt',
+  saveRecent:'Enregistrer les produits vus récemment', clearAll:'Effacer les données locales',
+  clearAsk:'Vos favoris, produits vus, comparaisons et préférences de ce navigateur seront supprimés.',
+  clearYes:'Tout effacer', name:'Nom', email:'E-mail', market:'Marché', language:'Langue', save:'Enregistrer le profil',
+  storageFail:'Les changements ne peuvent pas être enregistrés dans ce navigateur. Ils seront perdus à la fermeture.',
+  otherMarket:'Voir les éléments enregistrés en {market}', viewStore:'Voir chez le marchand', details:'Détails',
+  close:'Fermer', edit:'Modifier', searchFav:'Rechercher dans les favoris', recentSort:'Enregistrés récemment',
+  priceAsc:'Prix le plus bas', priceDesc:'Prix le plus élevé', recommend:'Recommandation d’après le catalogue',
+  recPrice:'Le prix le plus bas parmi les correspondances actuelles est {price}.',
+  recDeal:'La plus forte remise vérifiée parmi les correspondances actuelles est {n} %.',
+  availabilityUnknown:'Disponibilité non confirmée', inStock:'Stock confirmé', outStock:'Rupture',
+  approx:'Prix approx.', stalePrice:'Prix de plus de 30 jours', camera:'Utiliser la caméra', barcodeGo:'Chercher le code', noCamera:'Ce navigateur ne peut pas lire les codes avec la caméra. Saisissez le numéro.',
+  price:'Prix', diffLow:'Écart avec le prix le plus bas', budget:'Budget', discount:'Remise',
+  brand:'Marque', type:'Type de produit', availability:'Disponibilité', updated:'Mise à jour du prix', size:'Taille',
+  stepOf:'Étape {n} sur 3', back:'Retour', next:'Continuer', showResults:'Voir {n} produits'
+};
+copy.ar = {...copy.es,
+  assistKicker:'مساعد التسوق', assistTitle:'اعثر على منتج يناسب ميزانيتك',
+  assistLead:'اختر ما تبحث عنه وكم تريد أن تنفق. نعرض منتجات حقيقية من السوق',
+  findBudget:'ابحث حسب ميزانيتي', scan:'بحث بالرمز', scanHint:'اكتب الرمز الشريطي أو امسحه',
+  step1:'ماذا تبحث عنه؟', step2:'كم تريد أن تنفق؟', step3:'ما أولويتك؟',
+  productOrBrand:'منتج أو علامة', needChoice:'اختر نوع منتج أو اكتب ما تبحث عنه.',
+  seeAll:'عرض الكل', budgetMax:'الحد الأقصى للميزانية لكل منتج', budgetNote:'الميزانية لكل منتج. الشحن غير مشمول؛ أكّده لدى المتجر.',
+  badAmount:'أدخل مبلغاً أكبر من 0.', minOverMax:'لا يمكن أن يتجاوز السعر الأدنى السعر الأقصى.',
+  moreFilters:'مزيد من عوامل التصفية', minPrice:'السعر الأدنى', store:'المتجر', stockOnly:'المخزون المؤكد فقط',
+  dealsOnly:'العروض المخفّضة فقط', payLess:'ادفع أقل ما يمكن', topDiscount:'أعلى خصم',
+  bestMatch:'أفضل تطابق', seeN:'عرض {n} منتجات', pickFirst:'اختر منتجاً وميزانيتك لعرض الخيارات.',
+  resultsUntil:'{n} منتجات حتى {price}', underBudget:'{amount} أقل من ميزانيتك',
+  lowest:'أقل سعر', highestOff:'أعلى خصم', compareFirst:'قارن أول 3',
+  oneOnly:'هناك منتج واحد فقط يطابق هذه المعايير.', none:'لا توجد منتجات من هذا النوع ضمن ميزانيتك.',
+  clearExtra:'إزالة عوامل التصفية الإضافية', changeBudget:'تغيير الميزانية', seeCheapest:'عرض الأرخص: {price}',
+  partial:'عرض نتائج جزئية من الكتالوغ.', retry:'إعادة المحاولة', loadFail:'تعذّر تحميل الكتالوغ.',
+  compare:'قارن', compareN:'قارن ({n})', addAnother:'أضف منتجاً آخر', clear:'مسح',
+  compareTitle:'مقارنة المنتجات', saveCompare:'حفظ المقارنة', addProduct:'إضافة منتج',
+  diffsOnly:'إظهار الاختلافات فقط', notAvailable:'غير متوفر', withinBudget:'ضمن الميزانية',
+  overBudget:'يتجاوز الميزانية بمقدار {amount}', lowestNote:'أقل سعر',
+  lowestApprox:'أقل سعر حسب البيانات المتاحة', similarNote:'مقارنة منتجات متشابهة، وليست المنتج نفسه في عدة متاجر.',
+  limitCompare:'يمكنك مقارنة 3 منتجات كحد أقصى. أزل واحداً لإضافة آخر.',
+  typeClash:'هذه المنتجات من أنواع مختلفة.', cancel:'إلغاء', newCompare:'بدء مقارنة جديدة',
+  unconfirmed:'لا يمكننا تأكيد أن هذه المنتجات متشابهة. هل تريد مقارنتها على أي حال؟',
+  savedCompare:'تم حفظ المقارنة', seeAccount:'عرض في حسابي', compareLimitSaved:'حفظت 10 مقارنات. احذف واحدة لحفظ أخرى.',
+  account:'حسابي', overview:'نظرة عامة', favorites:'المفضلة', recent:'شوهدت مؤخراً',
+  comparisons:'المقارنات', prefs:'التفضيلات', localOnly:'محفوظ فقط في هذا المتصفح',
+  continueSearch:'متابعة بحثي', continueBtn:'متابعة', seeAllItems:'عرض الكل',
+  savedAt:'حُفظ بسعر {price}', lastSaved:'آخر سعر محفوظ', dropped:'انخفض {amount} منذ حفظه',
+  risen:'ارتفع {amount} منذ حفظه', watch:'إظهار تغيّرات السعر هنا',
+  noNotify:'لا نرسل إشعارات.', removed:'تمت إزالة المنتج', undo:'تراجع',
+  favLimit:'بلغت حد 80 منتجاً في المفضلة. أزل منتجاً لحفظ آخر.',
+  emptyFav:'لا توجد عناصر مفضلة بعد', emptyFavLead:'اضغط القلب على منتج لحفظه هنا.',
+  explore:'استكشف المنتجات', emptyRecent:'ستظهر هنا المنتجات التي تفتحها.',
+  clearHistory:'مسح السجل', confirmHistory:'سيُمسح سجل المشاهدات. تبقى المفضلة.',
+  emptyCompare:'لا توجد مقارنات محفوظة.', findCompare:'ابحث عن منتجات للمقارنة',
+  open:'فتح', rename:'إعادة تسمية', remove:'حذف', today:'اليوم', yesterday:'أمس', earlier:'سابقاً',
+  saveRecent:'حفظ المنتجات التي شوهدت مؤخراً', clearAll:'مسح البيانات المحلية',
+  clearAsk:'ستُحذف المفضلة والمنتجات المشاهدة والمقارنات والتفضيلات من هذا المتصفح.',
+  clearYes:'مسح الكل', name:'الاسم', email:'البريد', market:'السوق', language:'اللغة', save:'حفظ الملف',
+  storageFail:'لا يمكن حفظ التغييرات في هذا المتصفح. ستضيع عند إغلاق الصفحة.',
+  otherMarket:'عرض العناصر المحفوظة في {market}', viewStore:'عرض في المتجر', details:'التفاصيل',
+  close:'إغلاق', edit:'تعديل', searchFav:'بحث في المفضلة', recentSort:'المحفوظة مؤخراً',
+  priceAsc:'أقل سعر', priceDesc:'أعلى سعر', recommend:'توصية حسب الكتالوغ',
+  recPrice:'أقل سعر بين النتائج الحالية هو {price}.',
+  recDeal:'أعلى خصم موثّق بين النتائج الحالية هو {n}٪.',
+  availabilityUnknown:'التوفّر غير مؤكد', inStock:'المخزون مؤكد', outStock:'غير متوفر',
+  approx:'سعر تقريبي', stalePrice:'سعر أقدم من 30 يوماً', camera:'استخدام الكاميرا', barcodeGo:'بحث بالرمز', noCamera:'هذا المتصفح لا يقرأ الرموز بالكاميرا. اكتب الرقم.',
+  price:'السعر', diffLow:'الفرق عن أقل سعر', budget:'الميزانية', discount:'الخصم',
+  brand:'العلامة', type:'نوع المنتج', availability:'التوفّر', updated:'تحديث السعر', size:'المقاس',
+  stepOf:'الخطوة {n} من 3', back:'رجوع', next:'متابعة', showResults:'عرض {n} منتجات'
+};
+
+const fill = (text, vars={}) => String(text).replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? '');
+const el = (tag, text, className) => { const node=document.createElement(tag); if(text) node.textContent=text; if(className) node.className=className; return node; };
+
+export function mountExperience(ctx) {
+  if (!document.querySelector('[data-catalog-form]')) return;
+  const t = copy[ctx.language] || copy.es;
+  const storage = ctx.storage;
+  let catalog = {rows:[], partial:false, failed:false, loading:true};
+  let assist = readAssistant(storage, ctx.getMarket()) || {query: ctx.getQuery() || '', productType:'', maxPrice:null, minPrice:null, store:'', inStockOnly:false, dealsOnly:false, priority:'price'};
+  let assistReady = Boolean(assist.productType || (assist.query||'').trim().length>=2) && assist.maxPrice;
+  let showAllTypes = false;
+  let mobileStep = 1;
+  let undoFav = null;
+  let confirmBox = null;
+
+  const live = document.createElement('div');
+  live.className = 'visually-hidden';
+  live.setAttribute('aria-live','polite');
+  document.body.append(live);
+  const announce = (text) => { live.textContent = text; };
+
+  function money(n) { return formatPrice(n, currencies[ctx.getMarket()], ctx.language); }
+  function currentRows() { return catalog.rows.length ? catalog.rows : ctx.getRows(); }
+  function liveRow(saved) {
+    return currentRows().find(row => row.link === saved.link) || null;
+  }
+  function marketRows(list) {
+    const market = ctx.getMarket();
+    return list.filter(row => favoriteMarket(row) === market);
+  }
+
+  function ensureShell() {
+    if (!document.querySelector('[data-shop-assist]')) {
+      const section = document.createElement('section');
+      section.className = 'shop-assist wrap';
+      section.id = 'asistente';
+      section.dataset.shopAssist = '';
+      const hero = document.querySelector('.market-hero .wrap');
+      hero?.append(section);
+    }
+    if (!document.querySelector('[data-compare-view]')) {
+      const view = document.createElement('section');
+      view.className = 'compare-view wrap';
+      view.id = 'comparar';
+      view.dataset.compareView = '';
+      view.hidden = true;
+      document.querySelector('#content')?.append(view);
+    }
+    if (!document.querySelector('[data-account-page]')) {
+      const page = document.createElement('section');
+      page.className = 'account-page wrap';
+      page.id = 'mi-cuenta';
+      page.dataset.accountPage = '';
+      page.hidden = true;
+      document.querySelector('#content')?.append(page);
+    }
+    if (!document.querySelector('[data-compare-bar]')) {
+      const bar = document.createElement('div');
+      bar.className = 'compare-bar';
+      bar.dataset.compareBar = '';
+      bar.hidden = true;
+      document.body.append(bar);
+    }
+    const search = document.querySelector('.hero-search');
+    if (search && !document.querySelector('[data-open-assist]')) {
+      const btn = el('button', t.findBudget, 'assist-entry');
+      btn.type = 'button';
+      btn.dataset.openAssist = '';
+      search.after(btn);
+    }
+    if (search && !document.querySelector('[data-open-scan]')) {
+      const scan = el('button', t.scan, 'scan-entry');
+      scan.type = 'button';
+      scan.dataset.openScan = '';
+      search.after(scan);
+    }
+  }
+
+  function persistAssist() { writeAssistant(storage, ctx.getMarket(), assist); }
+
+  function assistMatchesNow() {
+    return sortAssistant(assistantMatches(currentRows(), assist), assist.priority, assist.query, ctx.language);
+  }
+
+  function renderAssist() {
+    const root = document.querySelector('[data-shop-assist]');
+    if (!root) return;
+    const types = typesFromRows(currentRows(), ctx.language);
+    const visibleTypes = showAllTypes ? types : types.slice(0, 8);
+    const matches = assistReady ? assistMatchesNow() : [];
+    const badges = resultBadges(matches);
+    const rec = assistReady ? recommendFromMatches(matches, assist.priority) : null;
+    root.replaceChildren();
+    const head = el('div','','assist-head');
+    head.append(el('p', t.assistKicker, 'assist-kicker'), el('h2', t.assistTitle), el('p', t.assistLead+' '+ctx.formatMarket()+'.', 'assist-lead'));
+    const layout = el('div','','assist-layout');
+    const side = el('form','','assist-side');
+    side.dataset.assistForm = '';
+    const err = el('p','','assist-error');
+    err.hidden = true;
+    const qLabel = el('label', t.productOrBrand);
+    const q = document.createElement('input');
+    q.type = 'search'; q.value = assist.query || ''; q.maxLength = 100; q.placeholder = t.productOrBrand;
+    qLabel.append(q);
+    const typeGrid = el('div','','type-grid');
+    for (const item of visibleTypes) {
+      const btn = el('button', item.label+' · '+item.count);
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', assist.productType===item.type ? 'true':'false');
+      btn.addEventListener('click', () => { assist.productType = assist.productType===item.type ? '' : item.type; persistAssist(); renderAssist(); });
+      typeGrid.append(btn);
+    }
+    if (types.length>8) {
+      const more = el('button', t.seeAll, 'text-btn');
+      more.type = 'button';
+      more.addEventListener('click', () => { showAllTypes = !showAllTypes; renderAssist(); });
+      typeGrid.append(more);
+    }
+    const budgetLabel = el('label', t.budgetMax);
+    const budget = document.createElement('input');
+    budget.inputMode = 'decimal';
+    budget.value = assist.maxPrice ?? '';
+    budgetLabel.append(budget);
+    const chips = el('div','','budget-chips');
+    for (const amount of [25,50,100,200,500]) {
+      const chip = el('button', String(amount)+' '+(ctx.getMarket()==='us'?'$':'€'));
+      chip.type = 'button';
+      chip.addEventListener('click', () => { assist.maxPrice = amount; persistAssist(); renderAssist(); });
+      chips.append(chip);
+    }
+    const note = el('p', t.budgetNote, 'assist-note');
+    const details = document.createElement('details');
+    details.append(el('summary', t.moreFilters));
+    const min = document.createElement('input'); min.inputMode='decimal'; min.placeholder=t.minPrice; min.value=assist.minPrice ?? '';
+    const store = document.createElement('select');
+    store.append(new Option(t.store, ''));
+    for (const name of [...new Set(currentRows().map(row=>row.store))].sort()) store.append(new Option(name, name));
+    store.value = assist.store || '';
+    const stock = document.createElement('label');
+    const stockInput = document.createElement('input'); stockInput.type='checkbox'; stockInput.checked=assist.inStockOnly;
+    stock.append(stockInput, document.createTextNode(' '+t.stockOnly));
+    const deals = document.createElement('label');
+    const dealsInput = document.createElement('input'); dealsInput.type='checkbox'; dealsInput.checked=assist.dealsOnly;
+    deals.append(dealsInput, document.createTextNode(' '+t.dealsOnly));
+    details.append(min, store, stock, deals);
+    const radios = el('div','','priority-grid');
+    const options = [['price', t.payLess], ['discount', t.topDiscount]];
+    if ((assist.query||'').trim()) options.push(['match', t.bestMatch]);
+    for (const [value, label] of options) {
+      const lab = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'radio'; input.name = 'assist-priority'; input.value = value; input.checked = assist.priority===value;
+      input.addEventListener('change', () => { assist.priority = value; persistAssist(); renderAssist(); });
+      lab.append(input, document.createTextNode(label));
+      radios.append(lab);
+    }
+    const go = el('button', fill(t.seeN, {n: assistantMatches(currentRows(), {...assist, query:q.value, maxPrice: parseAmount(budget.value) || assist.maxPrice}).length}), 'assist-go');
+    go.type = 'submit';
+    side.append(el('h3', t.step1), qLabel, typeGrid, el('h3', t.step2), budgetLabel, chips, note, details, el('h3', t.step3), radios, err, go);
+    side.addEventListener('submit', event => {
+      event.preventDefault();
+      assist.query = q.value.trim();
+      assist.maxPrice = parseAmount(budget.value);
+      assist.minPrice = parseAmount(min.value);
+      assist.store = store.value;
+      assist.inStockOnly = stockInput.checked;
+      assist.dealsOnly = dealsInput.checked;
+      if (!(assist.productType || assist.query.length>=2)) { err.hidden=false; err.textContent=t.needChoice; return; }
+      if (!assist.maxPrice) { err.hidden=false; err.textContent=t.badAmount; return; }
+      if (assist.minPrice && assist.minPrice>assist.maxPrice) { err.hidden=false; err.textContent=t.minOverMax; return; }
+      assistReady = true;
+      persistAssist();
+      renderAssist();
+      announce(fill(t.resultsUntil, {n: assistMatchesNow().length, price: money(assist.maxPrice)}));
+    });
+    const results = el('div','','assist-results');
+    if (catalog.failed) {
+      results.append(el('p', t.loadFail), retryBtn());
+    } else if (!assistReady) {
+      results.append(el('p', t.pickFirst, 'assist-empty'));
+    } else {
+      if (catalog.partial) results.append(el('p', t.partial, 'assist-note'), retryBtn());
+      results.append(el('h3', fill(t.resultsUntil, {n: matches.length, price: money(assist.maxPrice)})));
+      if (rec) {
+        const recBox = el('div','','assist-rec');
+        recBox.append(el('strong', t.recommend));
+        recBox.append(el('p', rec.reason==='discount' ? fill(t.recDeal, {n: rec.value}) : fill(t.recPrice, {price: money(rec.value)})));
+        results.append(recBox);
+      }
+      if (!matches.length) {
+        results.append(el('p', t.none));
+        const cheaper = cheapestAboveBudget(currentRows(), assist);
+        const change = el('button', t.changeBudget); change.type='button';
+        change.addEventListener('click', () => { assistReady=false; renderAssist(); budget.focus(); });
+        results.append(change);
+        if (assist.store || assist.minPrice || assist.inStockOnly || assist.dealsOnly) {
+          const clear = el('button', t.clearExtra); clear.type='button';
+          clear.addEventListener('click', () => { assist.store=''; assist.minPrice=null; assist.inStockOnly=false; assist.dealsOnly=false; persistAssist(); renderAssist(); });
+          results.append(clear);
+        }
+        if (cheaper) {
+          const see = el('button', fill(t.seeCheapest, {price: money(cheaper.price)}));
+          see.type='button';
+          see.addEventListener('click', () => { assist.maxPrice = cheaper.price; persistAssist(); renderAssist(); });
+          results.append(see);
+        }
+      } else {
+        if (matches.length===1) results.append(el('p', t.oneOnly, 'assist-note'));
+        const sameType = matches.length>=2 && matches.slice(0,3).every(row => (row.productType||inferProductType(row))===(matches[0].productType||inferProductType(matches[0])));
+        if (sameType) {
+          const cmp = el('button', t.compareFirst, 'assist-go');
+          cmp.type='button';
+          cmp.addEventListener('click', () => { writeActiveCompare(storage, ctx.getMarket(), matches.slice(0,3).map(row => ({...row, market: ctx.getMarket()}))); renderBar(); openCompare(); });
+          results.append(cmp);
+        }
+        const grid = el('div','','assist-grid');
+        for (const row of matches.slice(0, 12)) grid.append(productCard(row, {budget: assist.maxPrice, badges}));
+        results.append(grid);
+      }
+    }
+    layout.append(side, results);
+    root.append(head, layout);
+  }
+
+  function retryBtn() {
+    const btn = el('button', t.retry, 'assist-go');
+    btn.type = 'button';
+    btn.addEventListener('click', () => ctx.retry());
+    return btn;
+  }
+
+  function productCard(row, extras={}) {
+    const card = el('article','','assist-card');
+    if (row.image) {
+      const img = document.createElement('img');
+      img.src = row.image; img.alt = row.name; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+      img.addEventListener('error', () => img.replaceWith(el('div','','assist-fallback')), {once:true});
+      card.append(img);
+    } else card.append(el('div','','assist-fallback'));
+    const body = el('div','','assist-card-body');
+    body.append(el('p', row.store, 'catalog-store-badge'));
+    const name = el('h3', row.name); name.dir='auto'; body.append(name);
+    if (row.price) {
+      const price = el('p', money(row.price), 'catalog-price'); price.dir='ltr'; body.append(price);
+      if (row.approx) body.append(el('span', t.approx, 'assist-note'));
+      if (row.stale) body.append(el('span', t.stalePrice, 'stale-tag'));
+      if (extras.budget && row.price <= extras.budget) body.append(el('p', fill(t.underBudget, {amount: money(extras.budget-row.price)}), 'assist-note'));
+    }
+    if (extras.badges?.lowest?.includes(row.link)) body.append(el('span', t.lowest, 'assist-badge'));
+    else if (extras.badges?.discount?.includes(row.link)) body.append(el('span', t.highestOff, 'assist-badge'));
+    if (row.inStock !== true) body.append(el('p', row.inStock===false ? t.outStock : t.availabilityUnknown, 'assist-note'));
+    const actions = el('div','','card-actions');
+    const store = document.createElement('a');
+    store.className='catalog-cta'; store.href=row.link; store.target='_blank'; store.rel='sponsored nofollow noopener noreferrer';
+    store.textContent=t.viewStore;
+    store.addEventListener('click', () => recordRecent(storage, {...row, market: ctx.getMarket()}, ctx.getMarket()));
+    const details = el('button', t.details, 'catalog-details'); details.type='button';
+    details.addEventListener('click', () => ctx.openProductSheet(row));
+    const compare = el('button', t.compare, 'catalog-compare'); compare.type='button';
+    compare.dataset.compareLink = row.link;
+    compare.addEventListener('click', () => addCompare(row));
+    actions.append(store, details, compare);
+    body.append(actions);
+    card.append(body);
+    return card;
+  }
+
+  function addCompare(row, opts={}) {
+    const current = readActiveCompare(storage, ctx.getMarket());
+    const next = {...row, market: ctx.getMarket(), productType: row.productType || inferProductType(row)};
+    const check = compareCompatibility(current, next);
+    if (check.reason==='already') return;
+    if (check.reason==='limit') { announce(t.limitCompare); alert(t.limitCompare); return; }
+    if (check.reason==='type' && !opts.force) {
+      if (confirm(t.typeClash+'\n'+t.newCompare+'?')) writeActiveCompare(storage, ctx.getMarket(), [next]);
+      renderBar(); syncCompareButtons(); return;
+    }
+    if (check.reason==='unconfirmed' && !opts.force) {
+      if (!confirm(t.unconfirmed)) return;
+    }
+    writeActiveCompare(storage, ctx.getMarket(), [...current, next]);
+    announce(t.compareN.replace('{n}', String(current.length+1)));
+    renderBar(); syncCompareButtons();
+  }
+
+  function syncCompareButtons() {
+    const active = new Set(readActiveCompare(storage, ctx.getMarket()).map(row => row.link));
+    for (const btn of document.querySelectorAll('[data-compare-link]')) {
+      const on = active.has(btn.dataset.compareLink);
+      btn.setAttribute('aria-pressed', on?'true':'false');
+      btn.classList.toggle('is-on', on);
+    }
+  }
+
+  function renderBar() {
+    const bar = document.querySelector('[data-compare-bar]');
+    const items = readActiveCompare(storage, ctx.getMarket());
+    document.body.classList.toggle('has-compare-bar', items.length>0);
+    bar.hidden = !items.length;
+    bar.replaceChildren();
+    if (!items.length) return;
+    const slots = el('div','','compare-slots');
+    for (const row of items) {
+      const slot = el('div','','compare-slot');
+      if (row.image) { const img=document.createElement('img'); img.src=row.image; img.alt=''; slot.append(img); }
+      const remove = el('button','×'); remove.type='button'; remove.setAttribute('aria-label', t.remove);
+      remove.addEventListener('click', () => { writeActiveCompare(storage, ctx.getMarket(), items.filter(item => item.link!==row.link)); renderBar(); syncCompareButtons(); });
+      slot.append(remove); slots.append(slot);
+    }
+    const go = el('button', fill(t.compareN, {n: items.length}), 'assist-go');
+    go.type='button'; go.disabled = items.length<2;
+    go.addEventListener('click', openCompare);
+    const clear = el('button', t.clear); clear.type='button';
+    clear.addEventListener('click', () => { writeActiveCompare(storage, ctx.getMarket(), []); renderBar(); syncCompareButtons(); });
+    bar.append(slots, items.length<2 ? el('span', t.addAnother, 'assist-note') : go, clear);
+  }
+
+  function openCompare() {
+    const items = readActiveCompare(storage, ctx.getMarket());
+    if (items.length<2) return;
+    location.hash = 'comparar';
+    renderCompare();
+  }
+
+  function renderCompare() {
+    const view = document.querySelector('[data-compare-view]');
+    const items = readActiveCompare(storage, ctx.getMarket()).map(saved => {
+      const live = liveRow(saved);
+      return live ? {...saved, ...live, live:true} : {...saved, live:false};
+    });
+    view.hidden = location.hash.replace('#','') !== 'comparar';
+    if (view.hidden) return;
+    view.replaceChildren();
+    view.append(el('h2', t.compareTitle), el('p', t.similarNote, 'assist-note'));
+    const tools = el('div','','compare-tools');
+    const diffs = document.createElement('label');
+    const diffsInput = document.createElement('input'); diffsInput.type='checkbox';
+    diffs.append(diffsInput, document.createTextNode(' '+t.diffsOnly));
+    const save = el('button', t.saveCompare, 'assist-go'); save.type='button';
+    save.addEventListener('click', () => {
+      const type = items[0]?.productType || 'other';
+      const entry = {id: 'cmp-'+Date.now(), name: defaultComparisonName(type, ctx.language), createdAt: new Date().toISOString(), items};
+      const result = saveComparison(storage, ctx.getMarket(), entry);
+      announce(result.ok ? t.savedCompare : t.compareLimitSaved);
+      if (result.ok) location.hash = 'mi-cuenta/comparaciones';
+    });
+    tools.append(diffs, save);
+    view.append(tools);
+    const low = lowestComparablePrice(items);
+    const rows = [
+      [t.price, items.map(row => row.price ? money(row.price) : t.notAvailable)],
+      [t.diffLow, items.map(row => row.price && low!==null ? (row.price===low ? (items.some(item=>item.approx)?t.lowestApprox:t.lowestNote) : '+'+money(row.price-low)) : t.notAvailable)],
+      [t.discount, items.map(row => row.discount ? row.discount+'%' : t.notAvailable)],
+      [t.store, items.map(row => row.store || t.notAvailable)],
+      [t.brand, items.map(row => row.brand || t.notAvailable)],
+      [t.type, items.map(row => productTypeLabel(row.productType || inferProductType(row), ctx.language))],
+      [t.availability, items.map(row => row.inStock===true ? t.inStock : row.inStock===false ? t.outStock : t.availabilityUnknown)],
+      [t.updated, items.map(row => row.feedUpdatedAt ? new Date(row.feedUpdatedAt).toLocaleString(ctx.language) : t.notAvailable)],
+      [t.size, items.map(row => row.size || t.notAvailable)]
+    ];
+    if (assist.maxPrice) rows.splice(2, 0, [t.budget, items.map(row => row.price ? (row.price<=assist.maxPrice ? t.withinBudget : fill(t.overBudget, {amount: money(row.price-assist.maxPrice)})) : t.notAvailable)]);
+    const table = document.createElement('table');
+    table.className = 'compare-table';
+    const head = document.createElement('tr');
+    head.append(el('th',''));
+    for (const row of items) {
+      const th = document.createElement('th');
+      if (row.image) { const img=document.createElement('img'); img.src=row.image; img.alt=row.name; th.append(img); }
+      th.append(el('strong', row.name));
+      head.append(th);
+    }
+    table.append(head);
+    for (const [label, values] of rows) {
+      if (label===t.size && values.every(value => value===t.notAvailable)) continue;
+      const tr = document.createElement('tr');
+      tr.dataset.diff = comparisonDiffers(values) ? '1' : '0';
+      tr.append(el('th', label));
+      values.forEach((value, i) => {
+        const td = el('td', value);
+        if (items[i].price && items[i].price===low) td.classList.add('is-low');
+        tr.append(td);
+      });
+      table.append(tr);
+    }
+    const foot = document.createElement('tr');
+    foot.append(el('th', t.viewStore));
+    for (const row of items) {
+      const td = document.createElement('td');
+      const a = document.createElement('a');
+      a.href=row.link; a.target='_blank'; a.rel='sponsored nofollow noopener noreferrer'; a.textContent=t.viewStore;
+      td.append(a); foot.append(td);
+    }
+    table.append(foot);
+    diffsInput.addEventListener('change', () => {
+      for (const tr of table.querySelectorAll('tr[data-diff]')) tr.hidden = diffsInput.checked && tr.dataset.diff!=='1';
+    });
+    view.append(table);
+    view.append(el('p', document.querySelector('.catalog-foot')?.textContent || '', 'assist-note'));
+  }
+
+  function accountTab() {
+    const hash = location.hash.replace('#','');
+    if (hash.startsWith('mi-cuenta/')) return hash.split('/')[1] || 'resumen';
+    return 'resumen';
+  }
+
+  function renderAccount() {
+    const page = document.querySelector('[data-account-page]');
+    const hash = location.hash.replace('#','');
+    const open = hash==='mi-cuenta' || hash.startsWith('mi-cuenta/');
+    page.hidden = !open;
+    document.body.classList.toggle('account-open', open);
+    if (!open) return;
+    const tab = accountTab();
+    page.replaceChildren();
+    const head = el('div','','account-page-head');
+    head.append(el('h2', t.account), el('p', ctx.formatMarket()+' · '+t.localOnly, 'assist-note'));
+    if (!storageWritable(storage)) head.append(el('p', t.storageFail, 'assist-error'));
+    page.append(head);
+    const layout = el('div','','account-layout');
+    const nav = el('nav','','account-nav');
+    for (const [id, label] of [['resumen', t.overview], ['favoritos', t.favorites], ['vistos', t.recent], ['comparaciones', t.comparisons], ['preferencias', t.prefs]]) {
+      const a = document.createElement('a');
+      a.href = id==='resumen' ? '#mi-cuenta' : '#mi-cuenta/'+id;
+      a.textContent = label;
+      if ((id==='resumen' && tab==='resumen') || tab===id) a.setAttribute('aria-current','page');
+      nav.append(a);
+    }
+    const main = el('div','','account-main');
+    layout.append(nav, main);
+    page.append(layout);
+    if (tab==='favoritos') renderFavs(main, false);
+    else if (tab==='vistos') renderRecent(main, false);
+    else if (tab==='comparaciones') renderSavedCompares(main);
+    else if (tab==='preferencias') renderPrefs(main);
+    else renderOverview(main);
+    const other = ctx.getMarket()==='us' ? 'es' : 'us';
+    const otherCount = readFavorites(storage).filter(row => favoriteMarket(row)===other).length
+      + readRecent(storage, other).length;
+    if (otherCount) {
+      const link = document.createElement('a');
+      link.href = '#mi-cuenta';
+      link.textContent = fill(t.otherMarket, {market: other==='us'?'US · USD':'ES · EUR'});
+      link.addEventListener('click', event => {
+        event.preventDefault();
+        const select = document.querySelector('#catalog-market');
+        if (select) { select.value = other; select.dispatchEvent(new Event('change')); }
+      });
+      page.append(link);
+    }
+  }
+
+  function renderOverview(main) {
+    const favs = marketRows(readFavorites(storage));
+    const recent = readRecent(storage, ctx.getMarket());
+    const saved = readComparisons(storage)[ctx.getMarket()].saved;
+    const stats = el('div','','account-stats');
+    for (const [n, label, href] of [[favs.length, t.favorites, '#mi-cuenta/favoritos'], [recent.length, t.recent, '#mi-cuenta/vistos'], [saved.length, t.comparisons, '#mi-cuenta/comparaciones']]) {
+      const a = document.createElement('a'); a.href=href; a.append(el('strong', String(n)), el('span', label)); stats.append(a);
+    }
+    main.append(stats);
+    const last = readAssistant(storage, ctx.getMarket());
+    if (last && (last.productType || last.query) && last.maxPrice) {
+      const card = el('div','','assist-rec');
+      card.append(el('h3', t.continueSearch), el('p', [last.query, last.productType && productTypeLabel(last.productType, ctx.language), money(last.maxPrice)].filter(Boolean).join(' · ')));
+      const go = el('button', t.continueBtn, 'assist-go'); go.type='button';
+      go.addEventListener('click', () => { assist={...last}; assistReady=true; location.hash='asistente'; renderAssist(); });
+      card.append(go); main.append(card);
+    }
+    main.append(sectionHead(t.favorites, '#mi-cuenta/favoritos'));
+    renderFavs(main, true);
+    main.append(sectionHead(t.recent, '#mi-cuenta/vistos'));
+    renderRecent(main, true);
+    if (saved[0]) {
+      main.append(sectionHead(t.comparisons, '#mi-cuenta/comparaciones'));
+      main.append(compareCard(saved[0]));
+    }
+  }
+
+  function sectionHead(title, href) {
+    const row = el('div','','account-section-head');
+    const a = document.createElement('a'); a.href=href; a.textContent=t.seeAllItems;
+    row.append(el('h3', title), a);
+    return row;
+  }
+
+  function savedCard(saved, kind) {
+    const live = liveRow(saved);
+    const row = live || saved;
+    const card = productCard(row);
+    const extra = el('div','','saved-extra');
+    if (saved.price) extra.append(el('p', fill(t.savedAt, {price: money(saved.price)}), 'assist-note'));
+    if (!live && saved.price) extra.append(el('p', t.lastSaved+': '+money(saved.price), 'assist-note'));
+    if (live && saved.price) {
+      const delta = priceDelta(saved.price, live.price);
+      if (delta && delta.direction!=='same' && saved.watch) extra.append(el('p', fill(delta.direction==='down'?t.dropped:t.risen, {amount: money(delta.amount)}), delta.direction==='down'?'fav-drop':'assist-note'));
+    }
+    if (kind==='fav') {
+      const watch = document.createElement('label');
+      const input = document.createElement('input'); input.type='checkbox'; input.checked=saved.watch===true;
+      input.addEventListener('change', () => { setFavoriteWatch(storage, saved.link, input.checked); renderAccount(); });
+      watch.append(input, document.createTextNode(' '+t.watch));
+      extra.append(watch, el('p', t.noNotify, 'assist-note'));
+      const remove = el('button', t.remove); remove.type='button';
+      remove.addEventListener('click', () => {
+        undoFav = saved;
+        removeFavorite(storage, saved.link);
+        renderAccount();
+        announce(t.removed);
+        setTimeout(() => { if (undoFav?.link===saved.link) undoFav=null; }, 6000);
+      });
+      extra.append(remove);
+    }
+    card.append(extra);
+    return card;
+  }
+
+  function renderFavs(main, preview) {
+    let favs = marketRows(readFavorites(storage));
+    if (!preview) {
+      const tools = el('div','','account-tools');
+      const search = document.createElement('input'); search.type='search'; search.placeholder=t.searchFav;
+      const sort = document.createElement('select');
+      sort.append(new Option(t.recentSort,'recent'), new Option(t.priceAsc,'price-asc'), new Option(t.priceDesc,'price-desc'));
+      tools.append(search, sort); main.append(tools);
+      const draw = () => {
+        main.querySelector('.saved-grid')?.remove();
+        let list = favs.filter(row => !search.value || row.name.toLowerCase().includes(search.value.toLowerCase()));
+        if (sort.value==='price-asc') list = [...list].sort((a,b)=>(liveRow(a)?.price||a.price||0)-(liveRow(b)?.price||b.price||0));
+        if (sort.value==='price-desc') list = [...list].sort((a,b)=>(liveRow(b)?.price||b.price||0)-(liveRow(a)?.price||a.price||0));
+        paintFavs(main, list);
+      };
+      search.addEventListener('input', draw);
+      sort.addEventListener('change', draw);
+    }
+    paintFavs(main, preview ? favs.slice(0, window.innerWidth<700?2:4) : favs);
+    if (undoFav) {
+      const bar = el('div','','undo-bar');
+      bar.append(el('span', t.removed));
+      const undo = el('button', t.undo); undo.type='button';
+      undo.addEventListener('click', () => { toggleFavoriteState(storage, undoFav); undoFav=null; renderAccount(); });
+      bar.append(undo); main.append(bar);
+    }
+  }
+
+  function paintFavs(main, favs) {
+    if (!favs.length) {
+      const empty = el('div','','assist-empty');
+      empty.append(el('h3', t.emptyFav), el('p', t.emptyFavLead));
+      const go = el('a', t.explore, 'assist-go'); go.href='#catalog';
+      empty.append(go); main.append(empty); return;
+    }
+    const grid = el('div','','saved-grid');
+    for (const row of favs) grid.append(savedCard(row, 'fav'));
+    main.append(grid);
+  }
+
+  function renderRecent(main, preview) {
+    const recent = readRecent(storage, ctx.getMarket());
+    if (!preview) {
+      const clear = el('button', t.clearHistory); clear.type='button';
+      clear.addEventListener('click', () => { if (confirm(t.confirmHistory)) { clearRecent(storage, ctx.getMarket()); renderAccount(); } });
+      main.append(clear);
+    }
+    if (!recent.length) {
+      const empty = el('div','','assist-empty');
+      empty.append(el('p', t.emptyRecent));
+      const go = el('a', t.explore, 'assist-go'); go.href='#catalog';
+      empty.append(go); main.append(empty); return;
+    }
+    const groups = groupRecentByDay(preview ? recent.slice(0, window.innerWidth<700?2:4) : recent);
+    for (const [key, label] of [['today', t.today], ['yesterday', t.yesterday], ['earlier', t.earlier]]) {
+      if (!groups[key].length) continue;
+      main.append(el('h3', label));
+      const grid = el('div','','saved-grid');
+      for (const row of groups[key]) grid.append(savedCard(row, 'recent'));
+      main.append(grid);
+    }
+  }
+
+  function compareCard(entry) {
+    const card = el('article','','saved-compare');
+    card.append(el('h3', entry.name), el('p', entry.items.length+' · '+new Date(entry.createdAt).toLocaleDateString(ctx.language), 'assist-note'));
+    const open = el('button', t.open, 'assist-go'); open.type='button';
+    open.addEventListener('click', () => { writeActiveCompare(storage, ctx.getMarket(), entry.items); renderBar(); openCompare(); });
+    const rename = el('button', t.rename); rename.type='button';
+    rename.addEventListener('click', () => { const name=prompt(t.rename, entry.name); if(name){ renameComparison(storage, ctx.getMarket(), entry.id, name); renderAccount(); } });
+    const del = el('button', t.remove); del.type='button';
+    del.addEventListener('click', () => { removeComparison(storage, ctx.getMarket(), entry.id); renderAccount(); });
+    card.append(open, rename, del);
+    return card;
+  }
+
+  function renderSavedCompares(main) {
+    const saved = readComparisons(storage)[ctx.getMarket()].saved;
+    if (!saved.length) {
+      main.append(el('p', t.emptyCompare));
+      const go = el('a', t.findCompare, 'assist-go'); go.href='#catalog';
+      main.append(go); return;
+    }
+    const grid = el('div','','saved-grid');
+    for (const entry of saved) grid.append(compareCard(entry));
+    main.append(grid);
+  }
+
+  function renderPrefs(main) {
+    const prefs = readPrefs(storage);
+    const account = readAccount(storage);
+    const form = document.createElement('form');
+    form.className = 'account-prefs';
+    const name = document.createElement('input'); name.name='name'; name.value=account?.name||''; name.required=true;
+    const email = document.createElement('input'); email.name='email'; email.type='email'; email.value=account?.email||'';
+    const market = document.createElement('select'); market.append(new Option('ES · EUR','es'), new Option('US · USD','us')); market.value=account?.market||ctx.getMarket();
+    const language = document.createElement('select');
+    for (const code of ['es','en','fr','ar']) language.append(new Option(code.toUpperCase(), code));
+    language.value = account?.language || ctx.language;
+    form.append(el('label', t.name), name, el('label', t.email), email, el('label', t.market), market, el('label', t.language), language);
+    const save = el('button', t.save, 'assist-go'); save.type='submit'; form.append(save);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const saved = writeAccount(storage, {name:name.value, email:email.value, market:market.value, language:language.value});
+      if (saved?.language && saved.language!==ctx.language) location.href = saved.language==='es'?'/':'/'+saved.language+'/';
+      else renderAccount();
+    });
+    const recent = document.createElement('label');
+    const recentInput = document.createElement('input'); recentInput.type='checkbox'; recentInput.checked=prefs.saveRecent;
+    recentInput.addEventListener('change', () => writePrefs(storage, {saveRecent: recentInput.checked}));
+    recent.append(recentInput, document.createTextNode(' '+t.saveRecent));
+    const clear = el('button', t.clearAll, 'danger-btn'); clear.type='button';
+    clear.addEventListener('click', () => { if (confirm(t.clearAsk)) { clearLocalData(storage); renderAccount(); } });
+    main.append(form, recent, clear);
+  }
+
+  function openScan() {
+    const code = prompt(t.scanHint, '');
+    if (!code) return;
+    const input = document.querySelector('#catalog-q');
+    if (input) { input.value = barcodeDigits(code) || code; input.form?.requestSubmit(); }
+  }
+
+  function route() {
+    const hash = location.hash.replace('#','');
+    const compare = document.querySelector('[data-compare-view]');
+    const account = hash==='mi-cuenta' || hash.startsWith('mi-cuenta/');
+    if (compare) compare.hidden = hash!=='comparar';
+    document.body.classList.toggle('focus-panel', hash==='comparar' || account);
+    if (hash==='comparar') {
+      renderCompare();
+      compare?.scrollIntoView({block:'start'});
+    }
+    renderAccount();
+    if (account) document.querySelector('[data-account-page]')?.scrollIntoView({block:'start'});
+    if (hash==='asistente') document.querySelector('#asistente')?.scrollIntoView({block:'start'});
+  }
+
+  ensureShell();
+  document.querySelector('[data-open-assist]')?.addEventListener('click', () => { location.hash='asistente'; });
+  document.querySelector('[data-open-scan]')?.addEventListener('click', openScan);
+  document.querySelector('[data-open-account]')?.addEventListener('click', event => { event.preventDefault(); location.hash='mi-cuenta'; });
+  document.querySelector('[data-open-favorites]')?.addEventListener('click', event => { event.preventDefault(); location.hash='mi-cuenta/favoritos'; });
+  document.addEventListener('click', event => {
+    const btn = event.target.closest('[data-compare-link]');
+    if (!btn || btn.closest('.assist-card') || btn.closest('.saved-grid')) return;
+    const row = currentRows().find(item => item.link===btn.dataset.compareLink);
+    if (row) addCompare(row);
+  });
+  document.addEventListener('alvenook:catalog', event => {
+    catalog = {rows: event.detail.rows || [], partial: event.detail.partial, failed: event.detail.failed, loading: event.detail.loading};
+    renderAssist(); renderBar(); syncCompareButtons();
+    if (!document.querySelector('[data-account-page]')?.hidden) renderAccount();
+  });
+  document.addEventListener('alvenook:notice', event => { if (event.detail?.kind==='fav-limit') announce(t.favLimit); });
+  window.addEventListener('hashchange', route);
+  window.addEventListener('storage', () => { renderBar(); renderAccount(); });
+  renderAssist(); renderBar(); route();
+}

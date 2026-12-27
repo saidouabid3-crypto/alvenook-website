@@ -1,5 +1,7 @@
 import {featuredPartnerAds, sidebarPartnerAd, partnerCopy, partnerLabel, isSafePartnerAd} from './partners.mjs';
-import {readAccount, writeAccount, clearAccount, clearLocalData, accountInitials, readFavorites, toggleFavorite, removeFavorite, isFavorite, browserStorage, createAccountStore, setFavoriteWatch} from './account.mjs';
+import {readAccount, writeAccount, clearAccount, clearLocalData, accountInitials, readFavorites, toggleFavorite, toggleFavoriteState, removeFavorite, isFavorite, browserStorage, createAccountStore, setFavoriteWatch, recordRecent, favoriteMarket} from './account.mjs';
+import {inferProductType} from './shop.mjs';
+import {mountExperience} from './experience.mjs';
 const storage = typeof document !== 'undefined' ? browserStorage() : null;
 const accountStore = storage ? createAccountStore(storage) : null;
 const livePrices = new Map();
@@ -65,6 +67,61 @@ const categoryWords = {
 export function catalogKind(raw) {
   const value=normalize(raw);
   return Object.keys(categoryWords).find(key=>categoryWords[key].test(value))||'other';
+}
+export function parseStamp(value) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const raw = value.trim().includes('T') ? value.trim() : value.trim().replace(' ', 'T');
+  const stamp = Date.parse(raw);
+  return Number.isFinite(stamp) ? new Date(stamp).toISOString() : null;
+}
+export function barcodeDigits(value) {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  return digits.length >= 8 && digits.length <= 14 ? digits : '';
+}
+export function barcodesMatch(query, row) {
+  const code = barcodeDigits(query);
+  if (!code) return false;
+  const needle = code.replace(/^0+/, '') || code;
+  return [row?.ean, row?.gtin, row?.barcode].some(value => {
+    const digits = barcodeDigits(value);
+    if (!digits) return false;
+    return digits === code || (digits.replace(/^0+/, '') || digits) === needle;
+  });
+}
+export function offerKey(p = {}) {
+  if (typeof p.id === 'string' && p.id.trim()) return 'id:'+p.id.trim();
+  return 'row:'+normalize([p.name, p.store, p.newPrice ?? p.price, p.size, p.fullTitle].filter(value => value!==undefined && value!==null && value!=='').join(' '));
+}
+export function isStalePrice(stamp, now=Date.now()) {
+  const time = Date.parse(stamp);
+  return Number.isFinite(time) && now-time > 30*24*60*60*1000;
+}
+export function offerExtras(p = {}) {
+  const extras = {};
+  if (typeof p.id === 'string' && p.id.trim()) extras.id = p.id.trim().slice(0, 120);
+  const ean = barcodeDigits(p.ean);
+  const gtin = barcodeDigits(p.gtin);
+  if (ean) extras.ean = ean;
+  if (gtin) extras.gtin = gtin;
+  if (typeof p.brand === 'string' && p.brand.trim()) extras.brand = p.brand.trim().slice(0, 80);
+  if (typeof p.categoryName === 'string' && p.categoryName.trim()) extras.categoryName = p.categoryName.trim().slice(0, 180);
+  if (typeof p.categoryPath === 'string' && p.categoryPath.trim()) extras.categoryPath = p.categoryPath.trim().slice(0, 240);
+  if (typeof p.size === 'string' && p.size.trim()) extras.size = p.size.trim().slice(0, 40);
+  const stamp = parseStamp(p.feedUpdatedAt) || parseStamp(p.updatedAt);
+  if (stamp) extras.feedUpdatedAt = stamp;
+  extras.productType = typeof p.productType === 'string' && p.productType ? p.productType : inferProductType({...p, name:p.name, store:p.store, brand:extras.brand, categoryName:extras.categoryName, categoryPath:extras.categoryPath});
+  return extras;
+}
+export function latestFeedStamp(rows) {
+  const stamps = (rows || []).map(row => Date.parse(row?.feedUpdatedAt)).filter(Number.isFinite);
+  return stamps.length ? new Date(Math.max(...stamps)).toISOString() : '';
+}
+export function historyState(points) {
+  const rows = Array.isArray(points) ? points.filter(point => typeof point?.newPrice === 'number' && point.newPrice > 0 && point.date) : [];
+  if (rows.length < 3) return {kind:'insufficient', points: rows};
+  const prices = new Set(rows.map(point => point.newPrice));
+  if (prices.size < 2) return {kind:'flat', points: rows};
+  return {kind:'series', points: rows};
 }
 export function filterCatalog(rows, category, store, order, language, extras={}) {
   const band=extras.priceBand||'';
@@ -163,10 +220,13 @@ export function selectOffers(products, market, query) {
         p.status !== 'active' || p.isExpired !== false || p.pickupOnly === true ||
         p.pricePeriod || p.priceType || /^(revel|mulerun|martinic audio)$/i.test(p.store) ||
         /^(?:shipping|product|package|order|delivery) (?:protection|insurance)\b/i.test(String(p.name).trim()) ||
+        /tarjeta regalo|gift card|premier support|soporte premier/i.test(String(p.name)) ||
         !p.name || !p.store || typeof p.name !== 'string' || typeof p.store !== 'string') return [];
-    const key = normalize(p.name + ' ' + p.store);
-    if (!terms.every(s => normalize(p.name + ' ' + (p.brand || '') + ' ' + p.store).split(' ').some(word => word.startsWith(s))) ||
-        seen.has(key)) return [];
+    const key = offerKey(p);
+    const barcodeQuery = barcodeDigits(query);
+    const textMatch = !barcodeQuery && terms.every(s => normalize(p.name + ' ' + (p.brand || '') + ' ' + p.store).split(' ').some(word => word.startsWith(s)));
+    const codeMatch = barcodeQuery && barcodesMatch(barcodeQuery, p);
+    if ((!textMatch && !codeMatch) || seen.has(key)) return [];
     const link = cleanLink(p.affiliateUrl);
     if (!link) return [];
     seen.add(key);
@@ -176,7 +236,9 @@ export function selectOffers(products, market, query) {
     const price=catalogPrice(p);
     const oldPrice=price?catalogOldPrice(p,price):null;
     const discount=oldPrice?catalogDiscount(price,oldPrice):null;
-    return [{name:p.name,store:p.store,link,...(category==='other'?{}:{category}),
+    const extras=offerExtras(p);
+    if(isStalePrice(extras.feedUpdatedAt)) extras.stale=true;
+    return [{name:p.name,store:p.store,link,...(category==='other'?{}:{category}),...extras,
       ...(image?{image}:{}),...(price?{price,...(p.priceAccuracy==='live'?{}:{approx:true}),
         ...(oldPrice?{oldPrice}:{}),...(discount?{discount}:{}),
         ...(p.priceConfidence==='confirmed'?{confirmed:true}:{}),
@@ -193,18 +255,30 @@ async function loadPage(market, page, signal, request) {
       p?.page !== page || !Array.isArray(p?.products)) throw new Error('bad catalog');
   return p;
 }
-export async function loadMarket(market, signal, onFirstPage=()=>{}, request=fetch) {
+export async function loadMarket(market, signal, onFirstPage=()=>{}, request=fetch, onProgress=()=>{}) {
   const first=await loadPage(market,1,signal,request);
   onFirstPage(first.products);
   if(first.hasMore !== true || first.products.length === 0) return {products:first.products,partial:false};
-  const rest=await Promise.allSettled([2,3,4,5].map(page=>loadPage(market,page,signal,request)));
   const products=[...first.products];
   let partial=false;
-  for(const entry of rest) {
-    if(entry.status==='rejected') {partial=true;continue;}
-    const {value}=entry;
-    products.push(...value.products);
-    if(value.hasMore !== true || value.products.length===0) break;
+  let page=2;
+  let hasMore=true;
+  while(hasMore && page<=160) {
+    const batch=[];
+    for(let i=0;i<6 && page+i<=160;i++) batch.push(page+i);
+    const rest=await Promise.allSettled(batch.map(n=>loadPage(market,n,signal,request)));
+    let stop=false;
+    for(const entry of rest) {
+      if(entry.status==='rejected') {partial=true; continue;}
+      const {value}=entry;
+      products.push(...value.products);
+      if(value.hasMore !== true || value.products.length===0) {stop=true; break;}
+    }
+    onProgress(products, {partial, done: stop || page+batch.length>160});
+    await new Promise(resolve => setTimeout(resolve, 0));
+    if(stop) {hasMore=false; break;}
+    page+=batch.length;
+    if(page>160) partial=true;
   }
   return {products,partial};
 }
@@ -222,21 +296,25 @@ const snapshotCopy={
 };
 export function readSnapshot(data, market, query, now=Date.now()) {
   if (!Object.hasOwn(currencies,market) || data?.schema!==1 || data.market!==market ||
-      data.currency!==currencies[market] || !Array.isArray(data.listings) || data.listings.length>40) return null;
+      data.currency!==currencies[market] || !Array.isArray(data.listings) || data.listings.length>80) return null;
   const stamp=Date.parse(data.capturedAt);
-  if (!Number.isFinite(stamp) || stamp>now || now-stamp>6*60*60*1000) return null;
+  if (!Number.isFinite(stamp) || stamp>now || now-stamp>7*24*60*60*1000) return null;
   const terms=normalize(query).split(' ').filter(Boolean);
   const rows=data.listings.flatMap(x=>{
     if (typeof x?.name!=='string' || typeof x?.store!=='string' ||
         x.name.length>280 || x.store.length>100) return [];
     const words=normalize(x.name+' '+x.store).split(' ');
     const link=cleanLink(x.link);
-    if (!link || !terms.every(t=>words.some(w=>w.startsWith(t)))) return [];
+    const barcodeQuery = barcodeDigits(query);
+    const textMatch = !barcodeQuery && terms.every(t=>words.some(w=>w.startsWith(t)));
+    if (!link || (!textMatch && !(barcodeQuery && barcodesMatch(barcodeQuery, x)))) return [];
     const category=Object.hasOwn(catalogArtPaths,x.category)?x.category:'other';
     const image=cleanImage(x.image), price=cleanPrice(x.price);
     const oldPrice=price?catalogOldPrice({oldPrice:x.oldPrice,priceScale:'major'},price):null;
     const discount=oldPrice?catalogDiscount(price,oldPrice):null;
-    return [{name:x.name,store:x.store,link,...(category==='other'?{}:{category}),
+    const extras=offerExtras(x);
+    if(x.stale===true || isStalePrice(extras.feedUpdatedAt)) extras.stale=true;
+    return [{name:x.name,store:x.store,link,...(category==='other'?{}:{category}),...extras,
       ...(image?{image}:{}),...(price?{price,...(x.approx===true?{approx:true}:{}),
         ...(oldPrice?{oldPrice}:{}),...(discount?{discount}:{}),
         ...(x.confirmed===true?{confirmed:true}:{}),
@@ -279,7 +357,7 @@ function mount() {
   const filterChips=document.querySelector('[data-filter-chips]');
   let storesExpanded=false;
   const heroTrust=document.querySelector('[data-hero-trust]');
-  const trustCopy={es:'Precios verificados hoy',en:'Prices verified today',fr:'Prix vérifiés aujourd’hui',ar:'أسعار موثّقة اليوم'};
+  const trustCopy={es:'Precios del feed de tienda',en:'Prices from the store feed',fr:'Prix du flux boutique',ar:'أسعار من تغذية المتجر'};
   const spotlightCopy={es:'Oferta destacada',en:'Featured offer',fr:'Offre en vedette',ar:'عرض مميز'};
   const dealsChipCopy={es:'Ofertas',en:'Deals',fr:'Offres',ar:'عروض'};
   const discountBadge=(pct)=>{
@@ -328,8 +406,10 @@ function mount() {
   input.value=(params.get('q')||'').slice(0,100);
   let pending, sequence=0, shown=0, rows=[], sourceRows=[], notice='', loadedProducts=null, fallbackRows=null, loadedMarket='', instantTimer=0;
   const matchQuery=(list,q)=>{
+    const barcode=barcodeDigits(q);
+    if(barcode) return list.filter(row=>barcodesMatch(barcode, row));
     const terms=normalize(q).split(' ').filter(Boolean);
-    return list.filter(row=>terms.every(term=>normalize(row.name+' '+row.store).split(' ').some(word=>word.startsWith(term))));
+    return list.filter(row=>terms.every(term=>normalize(row.name+' '+(row.brand||'')+' '+row.store).split(' ').some(word=>word.startsWith(term))));
   };
   const activeFilters=()=>Boolean(category?.value || retailer?.value || order?.value || priceBand || dealsOnly?.checked || minDiscount || stockOnly?.checked);
   const el=(tag,txt,className)=>{const n=document.createElement(tag);n.textContent=txt;if(className)n.className=className;return n;};
@@ -369,6 +449,7 @@ function mount() {
     renderDeals();
     renderHero();
     renderFilterChips();
+    publishCatalog();
   }
   function updateTrust() {
     if(heroTrust) heroTrust.textContent=(trustCopy[language]||trustCopy.es)+' · '+market.value.toUpperCase();
@@ -420,7 +501,7 @@ function mount() {
         if(featured.discount) media.append(discountBadge(featured.discount));
         const copy=document.createElement('div');
         copy.className='spotlight-copy';
-        const pill=el('span', language==='en'?'🔥 Highest verified discount today':language==='fr'?'🔥 Plus forte remise vérifiée aujourd’hui':language==='ar'?'🔥 أعلى خصم موثّق اليوم':'🔥 Mayor descuento verificado hoy','spotlight-pill');
+        const pill=el('span', language==='en'?'Highest listed discount in this catalog':language==='fr'?'Plus forte remise indiquée dans ce catalogue':language==='ar'?'أعلى خصم مذكور في هذا الكتالوغ':'Mayor descuento indicado en este catálogo','spotlight-pill');
         const name=el('h2',featured.name); name.dir='auto';
         const store=el('p','✓ '+featured.store,'catalog-store-badge'); store.dir='auto';
         copy.append(pill, store, name);
@@ -441,6 +522,7 @@ function mount() {
         details.className='catalog-details';
         details.textContent=language==='en'?'View details':language==='fr'?'Voir les détails':language==='ar'?'عرض التفاصيل':'Ver detalles';
         details.addEventListener('click',()=>openProductSheet(featured));
+        cta.addEventListener('click',()=>rememberView(featured));
         actions.append(cta, details);
         copy.append(actions);
         card.append(media, copy);
@@ -581,7 +663,19 @@ function mount() {
       empty.append(btn);
     }
   }
+  function rememberView(row) {
+    if(!row || !storage) return;
+    recordRecent(storage, {...row, market:market.value, currency:currencies[market.value]}, market.value);
+    document.dispatchEvent(new CustomEvent('alvenook:recent'));
+  }
+  function publishCatalog(extra={}) {
+    document.dispatchEvent(new CustomEvent('alvenook:catalog', {detail:{
+      rows: sourceRows, market: market.value, language, partial: extra.partial===true,
+      failed: extra.failed===true, loading: extra.loading===true, stamp: feedStamp
+    }}));
+  }
   function openProductSheet(row) {
+    rememberView(row);
     const copy=sheetCopy[language]||sheetCopy.es;
     let sheet=document.querySelector('[data-product-sheet]');
     if(!sheet) {
@@ -614,12 +708,24 @@ function mount() {
     };
     addMeta(copy.store, row.store);
     addMeta(copy.market, (market.value==='us'?'US · USD':'ES · EUR'));
-    addMeta(copy.stamp, feedStamp || status?.textContent || '—');
+    const rowStamp=row.feedUpdatedAt ? clock.format(new Date(row.feedUpdatedAt)) : (language==='en'?'Not available':language==='fr'?'Non disponible':language==='ar'?'غير متوفر':'No disponible');
+    addMeta(copy.stamp, rowStamp);
     addMeta(copy.ref, row.oldPrice?formatPrice(row.oldPrice,currencies[market.value],language):copy.none);
+    if(row.ean || row.gtin) addMeta(language==='en'?'Barcode':language==='fr'?'Code-barres':language==='ar'?'الرمز الشريطي':'Código de barras', row.ean || row.gtin);
+    const historyBox=document.createElement('div');
+    historyBox.className='price-history';
+    historyBox.dataset.priceHistory='';
+    historyBox.append(el('h3', language==='en'?'Price history':language==='fr'?'Historique des prix':language==='ar'?'سجل السعر':'Historial de precio'));
+    historyBox.append(el('p', language==='en'?'Loading recorded prices…':language==='fr'?'Chargement des prix enregistrés…':language==='ar'?'جارٍ تحميل الأسعار المسجّلة…':'Cargando precios registrados…','drawer-note'));
     const compare=el('h3',copy.compare);
     const listPeers=document.createElement('ul');
     listPeers.className='product-sheet-peers';
-    const peers=sourceRows.filter(item=>normalize(item.name)===normalize(row.name));
+    const sameCode=sourceRows.filter(item=>item.link!==row.link && ((row.ean && item.ean===row.ean) || (row.gtin && item.gtin===row.gtin)));
+    const sameName=sourceRows.filter(item=>item.link!==row.link && normalize(item.name)===normalize(row.name));
+    const peers=sameCode.length?sameCode:sameName;
+    const compareNote=el('p', peers.length
+      ? (language==='en'?'Same product found in more than one store listing.':language==='fr'?'Même produit trouvé dans plusieurs fiches.':language==='ar'?'وُجد المنتج نفسه في أكثر من بطاقة متجر.':'El mismo producto aparece en más de una ficha.')
+      : (language==='en'?'This catalog currently has no identical product in another store. Use Compare to look at similar products side by side.':language==='fr'?'Ce catalogue n’a pas le même produit dans une autre boutique. Utilisez Comparer pour voir des produits similaires côte à côte.':language==='ar'?'لا يوجد حالياً المنتج نفسه في متجر آخر. استخدم قارن لعرض منتجات مشابهة جنباً إلى جنب.':'Este catálogo no tiene ahora el mismo producto en otra tienda. Usa Comparar para ver productos similares lado a lado.'),'drawer-note');
     for(const peer of (peers.length?peers:[row])) {
       const item=document.createElement('li');
       const label=el('span',peer.store+' · '+(peer.price?formatPrice(peer.price,currencies[market.value],language):t[4]));
@@ -632,10 +738,63 @@ function mount() {
     cta.className='catalog-cta';
     cta.href=row.link; cta.target='_blank'; cta.rel='sponsored nofollow noopener noreferrer';
     cta.textContent=(language==='es'?'Ver en tienda':t[3])+' ↗';
-    panel.append(head, name, meta, compare, listPeers, note, cta);
+    cta.addEventListener('click',()=>rememberView(row));
+    const compareBtn=document.createElement('button');
+    compareBtn.type='button';
+    compareBtn.className='catalog-details';
+    compareBtn.dataset.compareLink=row.link;
+    compareBtn.textContent=language==='en'?'Compare':language==='fr'?'Comparer':language==='ar'?'قارن':'Comparar';
+    panel.append(head, name, meta, historyBox, compare, compareNote, listPeers, note, compareBtn, cta);
     sheet.replaceChildren(panel);
     sheet.hidden=false;
     close.focus();
+    loadPriceHistory(row, historyBox);
+  }
+  async function loadPriceHistory(row, box) {
+    const title=box.querySelector('h3');
+    box.replaceChildren(title);
+    if(!row.id) {
+      box.append(el('p', language==='en'?'No product identifier is available, so history cannot be loaded.':language==='fr'?'Aucun identifiant produit n’est disponible, l’historique ne peut pas être chargé.':language==='ar'?'لا يتوفر معرّف للمنتج، لذلك لا يمكن تحميل السجل.':'No hay identificador de producto, así que no se puede cargar el historial.','drawer-note'));
+      return;
+    }
+    try {
+      const response=await fetch('https://ofertix-api.onrender.com/api/products/'+encodeURIComponent(row.id)+'/price-history',{credentials:'omit',referrerPolicy:'no-referrer'});
+      const json=await response.json();
+      const points=Array.isArray(json?.data?.history)?json.data.history:[];
+      const state=historyState(points);
+      if(state.kind==='insufficient') {
+        box.append(el('p', language==='en'?'Not enough recorded prices to draw a history.':language==='fr'?'Pas assez de prix enregistrés pour tracer un historique.':language==='ar'?'لا توجد أسعار مسجّلة كافية لعرض سجل.':'No hay suficientes precios registrados para mostrar un historial.','drawer-note'));
+      } else if(state.kind==='flat') {
+        box.append(el('p', language==='en'?'Recorded prices did not change in the available dates.':language==='fr'?'Les prix enregistrés n’ont pas changé aux dates disponibles.':language==='ar'?'لم تتغير الأسعار المسجّلة في التواريخ المتاحة.':'Los precios registrados no cambiaron en las fechas disponibles.','drawer-note'));
+      }
+      if(state.points.length) {
+        const list=document.createElement('ol');
+        list.className='history-list';
+        for(const point of state.points) {
+          const item=document.createElement('li');
+          item.textContent=point.date+' · '+formatPrice(point.newPrice, currencies[market.value], language);
+          list.append(item);
+        }
+        box.append(list);
+      }
+    } catch {
+      box.append(el('p', language==='en'?'Price history could not be loaded.':language==='fr'?'L’historique des prix n’a pas pu être chargé.':language==='ar'?'تعذّر تحميل سجل السعر.':'No se pudo cargar el historial de precios.','drawer-note'));
+    }
+  }
+  async function lookupBarcode(code) {
+    const digits=barcodeDigits(code);
+    if(!digits) return [];
+    try {
+      const response=await fetch('https://ofertix-api.onrender.com/api/scan/product',{
+        method:'POST', credentials:'omit', referrerPolicy:'no-referrer',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({code:digits, countryCode:market.value})
+      });
+      const json=await response.json();
+      return Array.isArray(json?.data?.products)?selectOffers(json.data.products, market.value, ''):[];
+    } catch {
+      return [];
+    }
   }
   function hideEmpty() { if(empty) empty.hidden=true; }
   const caches=new Map();
@@ -652,11 +811,18 @@ function mount() {
     cta.className='catalog-cta';
     cta.href=row.link;cta.target='_blank';cta.rel='sponsored nofollow noopener noreferrer';
     cta.textContent=(language==='es'?'Ver en tienda':t[3])+' ↗';
+    cta.addEventListener('click',()=>rememberView(row));
     const sheetBtn=document.createElement('button');
     sheetBtn.type='button';
     sheetBtn.className='catalog-details';
     sheetBtn.textContent=language==='en'?'Details':language==='fr'?'Détails':language==='ar'?'التفاصيل':'Detalles';
     sheetBtn.addEventListener('click',()=>openProductSheet(row));
+    const compareBtn=document.createElement('button');
+    compareBtn.type='button';
+    compareBtn.className='catalog-compare';
+    compareBtn.dataset.compareLink=row.link;
+    compareBtn.setAttribute('aria-pressed','false');
+    compareBtn.textContent=language==='en'?'Compare':language==='fr'?'Comparer':language==='ar'?'قارن':'Comparar';
     const art=displayArt(row.category||'other');
     let media=art;
     if(row.image) {
@@ -675,6 +841,7 @@ function mount() {
     if(row.discount) {
       media.append(discountBadge(row.discount));
     }
+    if(row.stale) body.append(el('span', language==='en'?'Price older than 30 days':language==='fr'?'Prix de plus de 30 jours':language==='ar'?'سعر أقدم من 30 يوماً':'Precio de hace más de 30 días','stale-tag'));
     body.append(media, store, name);
     if(row.price) {
       const priceRow=el('div','','catalog-price-row');
@@ -691,7 +858,7 @@ function mount() {
     } else body.append(el('p',t[4],'catalog-store'));
     const actions=document.createElement('div');
     actions.className='card-actions';
-    actions.append(cta, sheetBtn);
+    actions.append(cta, sheetBtn, compareBtn);
     body.append(actions);
     const fav=document.createElement('button');
     fav.type='button';
@@ -704,7 +871,8 @@ function mount() {
     fav.addEventListener('click',event=>{
       event.preventDefault();
       event.stopPropagation();
-      toggleFavorite(storage, {...row, market:market.value});
+      const result=toggleFavoriteState(storage, {...row, market:market.value, currency:currencies[market.value]});
+      if(result.limited) document.dispatchEvent(new CustomEvent('alvenook:notice', {detail:{kind:'fav-limit'}}));
       syncFavoriteUi();
     });
     card.append(body, fav);
@@ -746,7 +914,7 @@ function mount() {
     pending?.abort();
     pending=new AbortController();
     const current=pending;
-    const timeout=setTimeout(()=>current.abort(),18000);
+    const timeout=setTimeout(()=>current.abort(),120000);
     section.hidden=false;section.setAttribute('aria-busy','true');more.hidden=true;hideEmpty();
     if(category) category.value='';
     if(retailer) retailer.value='';
@@ -770,7 +938,7 @@ function mount() {
     const showPreview=loadSnapshot(selected,'',current.signal).then(preview=>{
       if(id!==sequence || gotLive || !preview) return;
       fallbackRows=preview.rows; loadedMarket=selected;
-      feedStamp=clock.format(preview.stamp);
+      feedStamp=latestFeedStamp(preview.rows) ? clock.format(new Date(latestFeedStamp(preview.rows))) : clock.format(preview.stamp);
       setSource(matchQuery(preview.rows,q));
       syncStockFilter();
       previewLabel=previewT[0]+' '+clock.format(preview.stamp)+' · '+currencies[selected];
@@ -781,32 +949,45 @@ function mount() {
     try {
       let entry=caches.get(selected);
       if(!entry || Date.now()-entry.time>120000) {
-        const result=await loadMarket(selected,current.signal,products=>{
+        let lastLivePaint=0;
+        const applyLive=(products, loadingMore)=>{
           if(id!==sequence) return;
           gotLive=true;
           loadedProducts=products; fallbackRows=null; loadedMarket=selected;
-          feedStamp=clock.format(new Date());
+          if(loadingMore && sourceRows.length && Date.now()-lastLivePaint<1500) return;
+          lastLivePaint=Date.now();
+          feedStamp=latestFeedStamp(selectOffers(products,selected,q)) ? clock.format(new Date(latestFeedStamp(selectOffers(products,selected,q)))) : '';
           syncStockFilter();
           if(previewLabel) {
             list.replaceChildren(); shown=0; previewLabel='';
           }
-          if(activeFilters()) {list.replaceChildren();shown=0;}
-          setSource(selectOffers(products,selected,q));
-          render();
-          if (rows.length) {
-            section.setAttribute('aria-busy','false');
-            setNotice(countLabel(sourceRows.length)+' · '+currencies[selected]+'. '+t[0]);
+          const keepCards=shown>0 && list.children.length>0 && !activeFilters();
+          if(!keepCards) {
+            if(activeFilters()) {list.replaceChildren();shown=0;}
+            setSource(selectOffers(products,selected,q));
+            render();
+          } else {
+            setSource(selectOffers(products,selected,q));
           }
-        });
+          if (rows.length) {
+            section.setAttribute('aria-busy', loadingMore ? 'true' : 'false');
+            setNotice(countLabel(sourceRows.length)+' · '+currencies[selected]+'. '+(loadingMore ? t[0] : t[7]));
+          }
+        };
+        const result=await loadMarket(selected,current.signal,products=>applyLive(products, true), fetch, products=>applyLive(products, true));
         entry={...result,time:Date.now()};
         if(!entry.partial && id===sequence) caches.set(selected,entry);
       }
       if(id!==sequence) return;
       gotLive=true;
       loadedProducts=entry.products; fallbackRows=null; loadedMarket=selected;
-      feedStamp=clock.format(new Date());
+      feedStamp=latestFeedStamp(selectOffers(entry.products,selected,q)) ? clock.format(new Date(latestFeedStamp(selectOffers(entry.products,selected,q)))) : '';
       if(activeFilters()) {list.replaceChildren();shown=0;}
       setSource(selectOffers(entry.products,selected,q));
+      if(!sourceRows.length && barcodeDigits(q)) {
+        const scanned=await lookupBarcode(q);
+        if(id===sequence && scanned.length) setSource(scanned);
+      }
       syncStockFilter();
       const fullText=countLabel(sourceRows.length)+' · '+currencies[selected]+'. '+t[7];
       setNotice(sourceRows.length ? (entry.partial ? fullText+' '+partialText : fullText) : (entry.partial ? partialText : t[2]));
@@ -816,6 +997,7 @@ function mount() {
       if(id===sequence) {
         feedFailed=!fallbackRows;
         setNotice(fallbackRows ? (sourceRows.length ? previewLabel : t[2]) : t[1]);
+        publishCatalog({failed:!fallbackRows, partial:Boolean(fallbackRows)});
         if(!rows.length) { list.replaceChildren(); showEmpty(fallbackRows ? t[2] : t[1], {retry:!fallbackRows}); }
       }
     }
@@ -974,7 +1156,17 @@ function mount() {
   }
   more.addEventListener('click',render);
   form.hidden=false;
-  mountAccountUi();
+  mountExperience({
+    storage,
+    language,
+    getMarket:()=>market.value,
+    getRows:()=>sourceRows,
+    getQuery:()=>input.value,
+    getCategory:()=>category?.value||'',
+    retry:()=>search(false),
+    openProductSheet,
+    formatMarket:()=>market.value==='us'?'US · USD':'ES · EUR'
+  });
   renderPartnerAds();
   search(false);
 }

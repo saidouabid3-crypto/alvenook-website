@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alvenook — Comparez les prix et trouvez de vraies offres</title>
-<meta name="description" content="Alvenook compare les prix entre boutiques, affiche l’historique et permet des alertes. L’Espagne est le premier pays. Bientôt sur Google Play.">
+<meta name="description" content="Alvenook affiche les prix du catalogue boutique pour l’Espagne et les États-Unis, avec un assistant budget et une comparaison de fiches. L’Espagne est le premier pays. Bientôt sur Google Play.">
 <meta name="theme-color" content="#00675C">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://alvenook.com/fr/">
@@ -17,7 +17,7 @@
 <meta property="og:site_name" content="Alvenook">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:title" content="Alvenook — Comparez les prix et trouvez de vraies offres">
-<meta property="og:description" content="Alvenook compare les prix entre boutiques, affiche l’historique et permet des alertes. L’Espagne est le premier pays. Bientôt sur Google Play.">
+<meta property="og:description" content="Alvenook affiche les prix du catalogue boutique pour l’Espagne et les États-Unis, avec un assistant budget et une comparaison de fiches. L’Espagne est le premier pays. Bientôt sur Google Play.">
 <meta property="og:url" content="https://alvenook.com/fr/">
 <meta property="og:image" content="https://alvenook.com/og.png">
 <meta property="og:image:width" content="1200">
@@ -25,7 +25,7 @@
 <meta property="og:image:alt" content="Alvenook, comparateur de prix. L’Espagne est le premier pays.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Alvenook — Comparez les prix et trouvez de vraies offres">
-<meta name="twitter:description" content="Alvenook compare les prix entre boutiques, affiche l’historique et permet des alertes. L’Espagne est le premier pays. Bientôt sur Google Play.">
+<meta name="twitter:description" content="Alvenook affiche les prix du catalogue boutique pour l’Espagne et les États-Unis, avec un assistant budget et une comparaison de fiches. L’Espagne est le premier pays. Bientôt sur Google Play.">
 <meta name="twitter:image" content="https://alvenook.com/og.png">
 <link rel="icon" href="../assets/favicon-16.png" type="image/png" sizes="16x16">
 <link rel="icon" href="../assets/favicon-32.png" type="image/png" sizes="32x32">
@@ -33,10 +33,10 @@
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" sizes="180x180">
 <link rel="preload" href="../assets/fonts/plus-jakarta-sans-latin-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/plus-jakarta-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/styles.css?v=20261227-2">
-<link rel="stylesheet" href="../assets/catalog.css?v=20261227-2">
-<link rel="stylesheet" href="../assets/marketplace.css?v=20261227-2">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Alvenook", "url": "https://alvenook.com/fr/", "description": "Alvenook compare les prix entre boutiques, affiche l’historique et permet des alertes. L’Espagne est le premier pays. Bientôt sur Google Play.", "inLanguage": "fr", "publisher": {"@type": "Organization", "name": "Alvenook", "email": "legal@alvenook.com", "logo": "https://alvenook.com/assets/logo-512.png"}}</script>
+<link rel="stylesheet" href="../assets/styles.css?v=20261227-3">
+<link rel="stylesheet" href="../assets/catalog.css?v=20261227-3">
+<link rel="stylesheet" href="../assets/marketplace.css?v=20261227-3">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Alvenook", "url": "https://alvenook.com/fr/", "description": "Alvenook affiche les prix du catalogue boutique pour l’Espagne et les États-Unis, avec un assistant budget et une comparaison de fiches. L’Espagne est le premier pays. Bientôt sur Google Play.", "inLanguage": "fr", "publisher": {"@type": "Organization", "name": "Alvenook", "email": "legal@alvenook.com", "logo": "https://alvenook.com/assets/logo-512.png"}}</script>
 </head>
 <body class="marketplace-home">
 <a class="skip" href="#content">Aller au contenu</a>
@@ -95,6 +95,7 @@
       <button class="trust-cta" type="button" data-show-deals><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2 13.7 8h5.1l-4.1 3 1.6 4.9L12 13.8 7.7 15.9 9.3 11 5.2 8h5.1z"/></svg>Voir les offres &gt;</button>
     </div>
     <div class="deal-spotlight" data-deal-spotlight hidden></div>
+    <section class="shop-assist" id="asistente" data-shop-assist></section>
     <p class="catalog-foot">Certains liens sont affiliés. La boutique confirme le prix final, le stock et la livraison. Une information non vérifiée n’est pas présentée comme certaine.</p>
     <noscript><p>Le catalogue web nécessite JavaScript.</p></noscript>
   </div>
@@ -169,16 +170,16 @@
       <h2>Comment ça marche</h2>
       <p>Quatre étapes. Alvenook organise l’information. La boutique conclut la vente.</p>
     </div>
-    <div class="grid-4"><article class="card"><div class="step-num">1</div><h3>Cherchez ou scannez</h3><p>Saisissez le nom, ou utilisez l’appareil photo et le code-barres pour identifier un produit.</p></article><article class="card"><div class="step-num">2</div><h3>Comparez les boutiques</h3><p>Voyez les prix de plusieurs boutiques et l’historique, pour juger si la baisse est réelle.</p></article><article class="card"><div class="step-num">3</div><h3>Créez des alertes de prix</h3><p>Fixez un seuil. Nous vous prévenons si le prix descend jusque-là.</p></article><article class="card"><div class="step-num">4</div><h3>Achetez dans la meilleure boutique</h3><p>Vous ouvrez la boutique et vous payez là-bas. Alvenook n’encaisse pas la commande et ne l’expédie pas.</p></article></div>
+    <div class="grid-4"><article class="card"><div class="step-num">1</div><h3>Cherchez par nom ou code</h3><p>Saisissez le produit, utilisez l’assistant budget ou entrez un code-barres du catalogue.</p></article><article class="card"><div class="step-num">2</div><h3>Comparez les fiches</h3><p>Choisissez 2 ou 3 produits et voyez-les côte à côte. Si l’historique a trop peu d’enregistrements, nous le disons. Un prix précédent n’apparaît que si la boutique l’indique.</p></article><article class="card"><div class="step-num">3</div><h3>Enregistrez dans ce navigateur</h3><p>Favoris, produits vus et comparaisons restent sur cet appareil. Ce site n’envoie ni alertes e-mail ni notifications.</p></article><article class="card"><div class="step-num">4</div><h3>Achetez dans la boutique</h3><p>Vous ouvrez la boutique et vous payez là-bas. Alvenook n’encaisse pas la commande et ne l’expédie pas.</p></article></div>
   </div>
 </section>
 <section class="section" id="features">
   <div class="wrap">
     <div class="section-head">
       <h2>Ce que vous pouvez faire</h2>
-      <p>Une application pour choisir où acheter, sans notes d’avis inventées ni nombre d’utilisateurs.</p>
+      <p>Des outils de ce site pour décider avec les données du catalogue, sans avis inventés ni nombre d’utilisateurs.</p>
     </div>
-    <div class="grid-3"><article class="card"><span class="icon-bubble"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4" stroke-linecap="round"></path></svg></span><h3>Chercher ou scanner</h3><p>Par nom, code-barres ou photo que vous choisissez d’envoyer.</p></article><article class="card"><span class="icon-bubble"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="8" width="7" height="11" rx="1.5"></rect><rect x="14" y="5" width="7" height="14" rx="1.5"></rect></svg></span><h3>Plusieurs boutiques</h3><p>Le même produit, avec le prix de chaque boutique dont nous disposons.</p></article><article class="card"><span class="icon-bubble"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 16l4.5-5 3.5 3L20 6" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><h3>Historique de prix</h3><p>Un graphique simple pour situer le prix du jour.</p></article><article class="card"><span class="icon-bubble"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 16h12l-1.2-2.1V10a4.8 4.8 0 0 0-9.6 0v3.9L6 16z"></path><path d="M10 18a2 2 0 0 0 4 0" stroke-linecap="round"></path></svg></span><h3>Alertes</h3><p>Une notification sur le téléphone quand le prix passe le seuil que vous avez fixé.</p></article><article class="card"><span class="icon-bubble"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z"></path><circle cx="12" cy="11" r="1.6" fill="currentColor" stroke="none"></circle></svg></span><h3>Votre pays</h3><p>Vous choisissez le pays. Les prix s’affichent dans sa monnaie.</p></article><article class="card"><span class="icon-bubble"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 13l4-4" stroke-linecap="round"></path><path d="M8.5 15.5l-1 1a3.2 3.2 0 0 1-4.5-4.5l2.2-2.2a3.2 3.2 0 0 1 4.5 0" stroke-linecap="round"></path><path d="M15.5 8.5l1-1a3.2 3.2 0 0 1 4.5 4.5l-2.2 2.2a3.2 3.2 0 0 1-4.5 0" stroke-linecap="round"></path></svg></span><h3>Lien vers la boutique</h3><p>La fiche ouvre la boutique. Le paiement et la livraison lui appartiennent.</p></article></div>
+    <div class="grid-3"><article class="card"><span class="icon-bubble"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4" stroke-linecap="round"></path></svg></span><h3>Chercher par nom ou code</h3><p>Par nom, marque ou code-barres. Ce site n’identifie pas un produit à partir d’une photo.</p></article><article class="card"><span class="icon-bubble"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="8" width="7" height="11" rx="1.5"></rect><rect x="14" y="5" width="7" height="14" rx="1.5"></rect></svg></span><h3>Comparer les fiches</h3><p>Vous pouvez comparer 2 ou 3 produits. Si le catalogue n’a pas le même article dans une autre boutique, la comparaison est indiquée comme produits similaires.</p></article><article class="card"><span class="icon-bubble"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 16l4.5-5 3.5 3L20 6" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><h3>Historique de prix</h3><p>S’il y a assez d’enregistrements, ils sont listés. Sinon, nous indiquons que les données ne suffisent pas.</p></article><article class="card"><span class="icon-bubble"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 16h12l-1.2-2.1V10a4.8 4.8 0 0 0-9.6 0v3.9L6 16z"></path><path d="M10 18a2 2 0 0 0 4 0" stroke-linecap="round"></path></svg></span><h3>Changements de prix</h3><p>Dans ce navigateur, vous pouvez voir si le prix a changé depuis l’enregistrement d’un favori. Il n’y a ni alertes e-mail ni notifications.</p></article><article class="card"><span class="icon-bubble"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z"></path><circle cx="12" cy="11" r="1.6" fill="currentColor" stroke="none"></circle></svg></span><h3>Votre pays</h3><p>Vous choisissez le pays. Les prix s’affichent dans sa monnaie.</p></article><article class="card"><span class="icon-bubble"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 13l4-4" stroke-linecap="round"></path><path d="M8.5 15.5l-1 1a3.2 3.2 0 0 1-4.5-4.5l2.2-2.2a3.2 3.2 0 0 1 4.5 0" stroke-linecap="round"></path><path d="M15.5 8.5l1-1a3.2 3.2 0 0 1 4.5 4.5l-2.2 2.2a3.2 3.2 0 0 1-4.5 0" stroke-linecap="round"></path></svg></span><h3>Lien vers la boutique</h3><p>La fiche ouvre la boutique. Le paiement et la livraison lui appartiennent.</p></article></div>
   </div>
 </section>
 <section class="section" id="countries">
@@ -225,7 +226,7 @@
 <section class="promo-row wrap" aria-label="En savoir plus sur Alvenook">
   <a class="promo-card dark" href="#catalog-results" data-show-deals>
     <svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect x="14" y="26" width="36" height="26" rx="4" fill="#A3E635"/><path d="M14 34h36" stroke="#052E16" stroke-width="3"/><path d="M32 26v26" stroke="#052E16" stroke-width="3"/><path d="M32 26c-8-10-16-8-16-2s8 6 16 2c8 4 16 2 16-2s-8-8-16 2z" fill="#84CC16"/></svg>
-    <div><h2>Offres en vedette</h2><p>Remises réelles vérifiées aujourd’hui</p><span class="promo-btn">Voir les offres →</span></div>
+    <div><h2>Offres en vedette</h2><p>Offres avec un prix précédent indiqué par la boutique</p><span class="promo-btn">Voir les offres →</span></div>
   </a>
   <a class="promo-card light" href="../guias/">
     <svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="18" stroke="#15803D" stroke-width="3"/><path d="M14 32h36M32 14c6 6 9 12 9 18s-3 12-9 18c-6-6-9-12-9-18s3-12 9-18z" stroke="#15803D" stroke-width="3"/></svg>
@@ -267,7 +268,7 @@
     <p class="fine">© 2026 Alvenook</p>
   </div>
 </footer>
-<script src="../assets/site.js?v=20261227-2"></script>
-<script type="module" src="../assets/catalog.mjs"></script>
+<script src="../assets/site.js?v=20261227-3"></script>
+<script type="module" src="../assets/catalog.mjs?v=20261227-3"></script>
 </body>
 </html>

@@ -7,16 +7,16 @@ test('formats Spanish prices with thousands grouping',()=>{
   assert.match(formatPrice(1474.97,'EUR','es'), /1\.474,97/);
 });
 test('matches exact market, search words and carries the image and the feed price flagged as approximate',()=>{
-  assert.deepEqual(selectOffers([es],'es','reno pró'),[{name:es.name,store:es.store,link:es.affiliateUrl,price:100,approx:true}]);
+  assert.deepEqual(selectOffers([es],'es','reno pró'),[{name:es.name,store:es.store,link:es.affiliateUrl,brand:'OPPO',productType:'other',price:100,approx:true}]);
   const rich={...es,image:'https://cdn.example.com/a.png',images:['http://insecure.example.com/b.png'],priceAccuracy:'live'};
-  assert.deepEqual(selectOffers([rich],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl,image:'https://cdn.example.com/a.png',price:100}]);
+  assert.deepEqual(selectOffers([rich],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl,brand:'OPPO',productType:'other',image:'https://cdn.example.com/a.png',price:100}]);
   const discounted={...es,oldPrice:150,priceConfidence:'confirmed'};
-  assert.deepEqual(selectOffers([discounted],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl,price:100,approx:true,oldPrice:150,discount:33,confirmed:true}]);
-  assert.deepEqual(selectOffers([{...es,oldPrice:90}],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl,price:100,approx:true}]);
-  assert.deepEqual(selectOffers([{...es,oldPrice:150,trustSignal:{fakeAnchorDetected:true}}],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl,price:100,approx:true}]);
-  assert.deepEqual(selectOffers([{...es,newPrice:0,image:'javascript:alert(1)',images:['http://x.example.com/c.png']}],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl}]);
-  assert.deepEqual(selectOffers([{...es,newPrice:-5}],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl}]);
-  assert.deepEqual(selectOffers([{...es,priceScale:'minor'}],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl}]);
+  assert.deepEqual(selectOffers([discounted],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl,brand:'OPPO',productType:'other',price:100,approx:true,oldPrice:150,discount:33,confirmed:true}]);
+  assert.deepEqual(selectOffers([{...es,oldPrice:90}],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl,brand:'OPPO',productType:'other',price:100,approx:true}]);
+  assert.deepEqual(selectOffers([{...es,oldPrice:150,trustSignal:{fakeAnchorDetected:true}}],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl,brand:'OPPO',productType:'other',price:100,approx:true}]);
+  assert.deepEqual(selectOffers([{...es,newPrice:0,image:'javascript:alert(1)',images:['http://x.example.com/c.png']}],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl,brand:'OPPO',productType:'other'}]);
+  assert.deepEqual(selectOffers([{...es,newPrice:-5}],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl,brand:'OPPO',productType:'other'}]);
+  assert.deepEqual(selectOffers([{...es,priceScale:'minor'}],'es','reno'),[{name:es.name,store:es.store,link:es.affiliateUrl,brand:'OPPO',productType:'other'}]);
   assert.deepEqual(selectOffers([es],'es','cafetera'),[]);
   assert.deepEqual(selectOffers([es],'us',''),[]);
 });
@@ -58,7 +58,7 @@ test('shows page one before the remaining pages finish; preserves good results w
   });
   await new Promise(setImmediate);
   assert.deepEqual(first,['first']);
-  assert.deepEqual(requested,[1,2,3,4,5]);
+  assert.deepEqual(requested,[1,2,3,4,5,6,7]);
   release();
   assert.deepEqual(await load,{products:['first','second','fourth'],partial:true});
 });
@@ -75,13 +75,13 @@ test('catalog preview is market-isolated, time-bounded, and keeps only a valid i
   const now=Date.parse('2026-12-11T13:00:00Z');
   const snapshot={schema:1,market:'es',currency:'EUR',capturedAt:new Date(now-1).toISOString(),
     listings:[{name:'OPPO Reno 13 Pro',store:'OPPO',link:'https://example.com/reno',newPrice:100,price:599,approx:true,image:'https://cdn.example.com/a.png'}]};
-  assert.deepEqual(readSnapshot(snapshot,'es','reno pró',now)?.rows,[{name:es.name,store:es.store,link:es.affiliateUrl,image:'https://cdn.example.com/a.png',price:599,approx:true}]);
+  assert.deepEqual(readSnapshot(snapshot,'es','reno pró',now)?.rows,[{name:es.name,store:es.store,link:es.affiliateUrl,productType:'other',image:'https://cdn.example.com/a.png',price:599,approx:true}]);
   const withOld={...snapshot,listings:[{...snapshot.listings[0],oldPrice:799}]};
-  assert.deepEqual(readSnapshot(withOld,'es','reno',now)?.rows,[{name:es.name,store:es.store,link:es.affiliateUrl,image:'https://cdn.example.com/a.png',price:599,approx:true,oldPrice:799,discount:25}]);
+  assert.deepEqual(readSnapshot(withOld,'es','reno',now)?.rows,[{name:es.name,store:es.store,link:es.affiliateUrl,productType:'other',image:'https://cdn.example.com/a.png',price:599,approx:true,oldPrice:799,discount:25}]);
   const bad={...snapshot,listings:[{...snapshot.listings[0],price:-1,image:'http://x.example.com/a.png'}]};
-  assert.deepEqual(readSnapshot(bad,'es','',now)?.rows,[{name:es.name,store:es.store,link:es.affiliateUrl}]);
+  assert.deepEqual(readSnapshot(bad,'es','',now)?.rows,[{name:es.name,store:es.store,link:es.affiliateUrl,productType:'other'}]);
   assert.equal(readSnapshot(snapshot,'us','',now),null);
-  assert.equal(readSnapshot(snapshot,'es','',now+6*60*60*1000),null);
+  assert.equal(readSnapshot(snapshot,'es','',now+7*24*60*60*1000),null);
   assert.equal(readSnapshot({...snapshot,capturedAt:new Date(now+1).toISOString()},'es','',now),null);
   assert.equal(readSnapshot({...snapshot,currency:'USD'},'es','',now),null);
   assert.deepEqual(readSnapshot(snapshot,'es','cafetera',now)?.rows,[]);
@@ -188,5 +188,66 @@ test('only recognized snapshot categories are carried through',async()=>{
   const stamp=Date.parse('2026-12-11T13:00:00Z');
   const base={schema:1,market:'es',currency:'EUR',capturedAt:new Date(stamp).toISOString()};
   const row={name:es.name,store:es.store,link:es.affiliateUrl};
-  assert.deepEqual(readSnapshot({...base,listings:[{...row,category:'home'},{...row,category:'constructor'}]},'es','',stamp)?.rows,[{...row,category:'home'},row]);
+  assert.deepEqual(readSnapshot({...base,listings:[{...row,category:'home'},{...row,category:'constructor'}]},'es','',stamp)?.rows,[{...row,category:'home',productType:'other'},{...row,productType:'other'}]);
+});
+test('keeps product ids and barcodes, matches barcode search, and never uses page-open time as the feed stamp',async()=>{
+  const {selectOffers, barcodesMatch, historyState, latestFeedStamp, parseStamp}=await import('../assets/catalog.mjs');
+  const coded={...es,id:'sku-1',ean:'805289346944',gtin:'00805289346944',feedUpdatedAt:'2026-12-07 10:52:38'};
+  const [row]=selectOffers([coded],'es','805289346944');
+  assert.equal(row.id,'sku-1');
+  assert.equal(row.ean,'805289346944');
+  assert.equal(barcodesMatch('00805289346944', row), true);
+  assert.equal(selectOffers([coded],'es','cafetera').length,0);
+  assert.equal(parseStamp('2026-12-07 10:52:38')?.startsWith('2026-12-07'), true);
+  assert.equal(latestFeedStamp([row]).startsWith('2026-12-07'), true);
+  assert.equal(historyState([{date:'2026-12-24', newPrice:153.3}]).kind,'insufficient');
+  assert.equal(historyState([{date:'2026-12-24', newPrice:153.3},{date:'2026-12-25', newPrice:153.3},{date:'2026-12-26', newPrice:153.3}]).kind,'flat');
+});
+test('distinct variants stay visible and stale prices are marked',()=>{
+  const first={...es,id:'refurb-1',name:'ThinkPad X390',store:'refurbed',newPrice:266};
+  const second={...es,id:'refurb-2',name:'ThinkPad X390',store:'refurbed',newPrice:312};
+  assert.equal(selectOffers([first,second],'es','').length,2);
+  assert.equal(selectOffers([{...es},{...es}],'es','').length,1);
+  assert.equal(selectOffers([{...es,name:'Aiper Tarjeta regalo Trade'}],'es','').length,0);
+  const stale={...es,feedUpdatedAt:'2026-10-01T00:00:00Z'};
+  assert.equal(selectOffers([stale],'es','reno')[0].stale,true);
+});
+test('portable accessories are not classified as laptops',async()=>{
+  const {inferProductType}=await import('../assets/shop.mjs');
+  assert.equal(inferProductType({name:'VEVOR Soporte para Armas de Fuego Portátil y Plegable'}),'other');
+  assert.equal(inferProductType({name:'Lenovo ThinkPad X390'}),'laptops');
+});
+test('assistant stays inside budget and recommendations use only catalog prices',async()=>{
+  const {assistantMatches, recommendFromMatches, compareCompatibility}=await import('../assets/shop.mjs');
+  const rows=[
+    {name:'A', store:'S', link:'https://example.com/a', price:40, productType:'chargers'},
+    {name:'B', store:'S', link:'https://example.com/b', price:80, productType:'chargers', discount:20},
+    {name:'C', store:'S', link:'https://example.com/c', price:30, productType:'wine'}
+  ];
+  assert.deepEqual(assistantMatches(rows,{productType:'chargers', maxPrice:50}).map(row=>row.name),['A']);
+  assert.equal(recommendFromMatches(assistantMatches(rows,{maxPrice:100}), 'price').row.name,'C');
+  const ranked=recommendFromMatches([
+    {name:'Old', store:'S', link:'https://example.com/old', price:10, stale:true, image:'https://cdn.example.com/a.png'},
+    {name:'Fresh', store:'S', link:'https://example.com/fresh', price:12, image:'https://cdn.example.com/b.png'}
+  ], 'price');
+  assert.equal(ranked.row.name,'Fresh');
+  assert.equal(compareCompatibility([{...rows[0], market:'es'}], {...rows[2], market:'es'}).reason,'type');
+  assert.equal(compareCompatibility([{...rows[0], market:'es'},{...rows[0], link:'https://example.com/d', market:'es'},{...rows[0], link:'https://example.com/e', market:'es'}], {...rows[1], market:'es'}).reason,'limit');
+});
+test('local dashboard storage keeps old favorites and clears new keys',async()=>{
+  const account=await import('../assets/account.mjs');
+  const storage=account.memoryStorage();
+  storage.setItem(account.FAVORITES_KEY, JSON.stringify([{name:'OPPO Reno 13 Pro',store:'OPPO',link:'https://example.com/reno',price:100}]));
+  assert.equal(account.readFavorites(storage)[0].price,100);
+  account.recordRecent(storage,{name:'OPPO Reno 13 Pro',store:'OPPO',link:'https://example.com/reno',price:90},'es');
+  assert.equal(account.readRecent(storage,'es').length,1);
+  account.writeActiveCompare(storage,'es',[
+    {name:'A',store:'S',link:'https://example.com/a',price:10},
+    {name:'B',store:'S',link:'https://example.com/b',price:12}
+  ]);
+  assert.equal(account.readActiveCompare(storage,'es').length,2);
+  account.clearLocalData(storage);
+  assert.equal(account.readFavorites(storage).length,0);
+  assert.equal(account.readRecent(storage,'es').length,0);
+  assert.equal(account.readActiveCompare(storage,'es').length,0);
 });
