@@ -422,7 +422,7 @@ async function loadCatalogIndex(market, signal) {
   if (!Object.hasOwn(currencies,market)) return null;
   if (indexMemory.has(market)) return indexMemory.get(market);
   const url=new URL('./catalog-index/'+market+'.json', import.meta.url);
-  url.searchParams.set('v', '20261227-63');
+  url.searchParams.set('v', '20261227-76');
   let data=null;
   try {
     const response=await fetch(url,{signal,credentials:'omit',cache:'no-cache'});
@@ -505,6 +505,7 @@ function mount() {
   const dealsOnly=document.querySelector('[data-deals-only]');
   const minDiscountInput=document.querySelector('[data-min-discount]');
   const stockOnly=document.querySelector('[data-stock-only]');
+  const failedImages=new Set();
   const stockWrap=document.querySelector('[data-stock-filter]');
   const filterToggle=document.querySelector('[data-filter-toggle]');
   const sidebar=document.querySelector('[data-filter-drawer]');
@@ -719,7 +720,7 @@ function mount() {
     return [...rows].sort((a,b)=>rank(a)-rank(b));
   }
   function renderStorefront() {
-    const pool=picturedRows();
+    const pool=picturedRows().filter(row=>!failedImages.has(row.image));
     const stage=document.querySelector('[data-hero-stage]');
     if(stage) {
       const feature=pool.find(row=>/ideapad slim 3i/i.test(row.name||''))
@@ -764,8 +765,22 @@ function mount() {
         stage.closest('.hero-banner')?.after(spot);
       }
       if(spotlight) {
+        const record=heroShotRecord(spotlight, formatPrice(spotlight.price,currencies[market.value],language));
+        const panel=document.createElement('article');
+        panel.className='hero-spotlight-card';
+        const top=el('div','','hero-spotlight-top');
+        if(spotlight.discount) top.append(el('span', '-'+spotlight.discount+'%', 'hero-spotlight-off'));
+        top.append(el('span', categoryLabels[spotlight.category]||'', 'hero-spotlight-kind'));
+        const figure=shotFigure(spotlight, 'spotlight');
+        const offer=document.createElement('a');
+        offer.className='hero-spotlight-offer';
+        offer.href=record.link;
+        offer.target='_blank';
+        offer.rel='sponsored nofollow noopener noreferrer';
+        offer.textContent=(language==='en'?'View offer · ':language==='fr'?'Voir l’offre · ':language==='ar'?'عرض العرض · ':'Ver oferta · ')+record.priceText;
+        panel.append(top, figure, offer);
         spot.hidden=false;
-        spot.replaceChildren(shotFigure(spotlight, 'spotlight'));
+        spot.replaceChildren(panel);
       } else {
         spot.hidden=true;
         spot.replaceChildren();
@@ -844,6 +859,7 @@ function mount() {
       }
     }
     section.hidden=picks.length<4;
+    const itemRemove=node=>node.remove();
     const pickCard=row=>{
       const item=el('li','','store-pick');
       const photo=el('button','','store-pick-photo');
@@ -851,7 +867,18 @@ function mount() {
       photo.setAttribute('aria-label', row.name);
       const img=storefrontPhoto(row);
       img.alt=row.name;
-      img.addEventListener('error',()=>photo.replaceChildren(displayArt(row.category||'other')),{once:true});
+      const replaceBroken=()=>{
+        if(item.dataset.replaced==='1') return;
+        item.dataset.replaced='1';
+        failedImages.add(row.image);
+        const next=pool.find(entry=>entry.image && !failedImages.has(entry.image) && !picks.includes(entry) && !repeatsHero(entry) && !promoLinks.has(entry.link));
+        if(!next) { itemRemove(item); return; }
+        picks.splice(picks.indexOf(row), 1, next);
+        item.replaceWith(pickCard(next));
+      };
+      img.addEventListener('error', replaceBroken, {once:true});
+      img.addEventListener('load', ()=>{ if(!img.naturalWidth) replaceBroken(); }, {once:true});
+      window.setTimeout(()=>{ if(img.isConnected && !img.naturalWidth) replaceBroken(); }, 2400);
       photo.append(img);
       photo.addEventListener('click',()=>openProductSheet(row));
       const price=el('p',formatPrice(row.price,currencies[market.value],language),'store-pick-price');
@@ -906,6 +933,8 @@ function mount() {
         copy.append(title, meta, cta);
         const media=el('div','','promo-media');
         const photo=storefrontPhoto(item);
+        if(/biombo divisor de ambientes 6 paneles/i.test(item.name||'')) photo.src=new URL('./promo/promo-biombo.jpg', import.meta.url).href;
+        if(/SJC177V/i.test(item.name||'')) photo.src=new URL('./promo/promo-cavalli.jpg', import.meta.url).href;
         photo.alt=item.name;
         photo.addEventListener('error',()=>{ banner.hidden=true; },{once:true});
         media.append(photo);
@@ -1246,8 +1275,8 @@ function mount() {
       const img=document.createElement('img');
       img.alt=row.name;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.src=row.image;
       img.addEventListener('error',()=>{
-        const fallback=displayArt(row.category||'other');
-        media.replaceChildren(fallback);
+        failedImages.add(row.image);
+        card.hidden=true;
       },{once:true});
       media.append(img);
       media.addEventListener('click',()=>openProductSheet(row));
@@ -1293,7 +1322,7 @@ function mount() {
     if(shown===0) list.replaceChildren();
     hideEmpty();
     const next=rows.slice(shown,shown+limit);
-    for(const row of next) list.append(buildCard(row));
+    for(const row of next) if(row.image && !failedImages.has(row.image)) list.append(buildCard(row));
     shown+=next.length;more.hidden=shown>=rows.length;
     if(!rows.length && section.getAttribute('aria-busy')!=='true') {
       showEmpty(notice||t[2], {clear:activeFilters(), retry:feedFailed && !fallbackRows && !loadedProducts});

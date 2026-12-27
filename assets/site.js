@@ -27,6 +27,25 @@
 })();
 
 (function () {
+  var header = document.querySelector(".site-header");
+  var search = document.querySelector("[data-sticky-search]");
+  if (!header || !search || header.querySelector("[data-search-toggle]")) return;
+  var button = document.createElement("button");
+  button.type = "button";
+  button.className = "header-search-toggle";
+  button.setAttribute("data-search-toggle", "");
+  button.setAttribute("aria-label", document.documentElement.lang === "ar" ? "بحث" : document.documentElement.lang === "fr" ? "Rechercher" : document.documentElement.lang === "en" ? "Search" : "Buscar");
+  button.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.2 4.2" stroke-linecap="round"></path></svg>';
+  var actions = header.querySelector(".header-actions") || header.querySelector("[data-nav-toggle]");
+  actions?.parentElement?.insertBefore(button, actions);
+  button.addEventListener("click", function () {
+    var open = !header.classList.contains("search-open");
+    header.classList.toggle("search-open", open);
+    if (open) search.querySelector("input")?.focus();
+  });
+})();
+
+(function () {
   var button = document.querySelector("[data-nav-toggle]");
   var header = document.querySelector(".site-header");
   if (!button || !header) return;

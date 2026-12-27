@@ -571,7 +571,10 @@ export function mountExperience(ctx) {
         img.alt = '';
         img.loading = 'lazy';
         img.referrerPolicy = 'no-referrer';
-        img.addEventListener('error', () => paintCover(index+1), {once:true});
+        const failCover = () => paintCover(index+1);
+        img.addEventListener('error', failCover, {once:true});
+        img.addEventListener('load', () => { if (!img.naturalWidth) failCover(); }, {once:true});
+        window.setTimeout(() => { if (img.isConnected && !img.naturalWidth) failCover(); }, 2400);
         markPhotoBlend(img);
         photo.append(img);
       };
@@ -711,8 +714,9 @@ export function mountExperience(ctx) {
           results.append(see);
         }
       } else {
-        const freshMatches = matches.filter(row => priceIsFresh(row));
-        const olderMatches = matches.filter(row => !priceIsFresh(row));
+        const pictured = row => Boolean(row.image);
+        const freshMatches = matches.filter(row => priceIsFresh(row) && pictured(row)).slice(0, 24);
+        const olderMatches = matches.filter(row => !priceIsFresh(row) && pictured(row)).slice(0, 16);
         const leadPool = freshMatches.length ? freshMatches : matches;
         const leadType = leadPool.length ? rowProductType(leadPool[0]) : '';
         const comparable = leadType && leadType!=='other' && leadType!=='swim'
@@ -730,12 +734,17 @@ export function mountExperience(ctx) {
           if (note) results.append(el('p', note, 'assist-note'));
           const grid = el('div','','assist-grid');
           for (const row of rows) grid.append(productCard(row, {budget: assist.maxPrice, badges, recommended: checked && rec?.row?.link===row.link}));
+          requestAnimationFrame(() => {
+            for (const img of grid.querySelectorAll('img')) {
+              if (img.complete && img.naturalWidth === 0) img.closest('.assist-card')?.setAttribute('hidden', '');
+            }
+          });
           results.append(grid);
         };
-        if (freshMatches.length && olderMatches.length) appendGroup(freshMatches.slice(0, 12), t.freshGroup);
+        if (freshMatches.length && olderMatches.length) appendGroup(freshMatches.slice(0, 18), t.freshGroup);
         else if (freshMatches.length) {
           const grid = el('div','','assist-grid');
-          for (const row of freshMatches.slice(0, 12)) grid.append(productCard(row, {budget: assist.maxPrice, badges, recommended: checked && rec?.row?.link===row.link}));
+          for (const row of freshMatches.slice(0, 18)) grid.append(productCard(row, {budget: assist.maxPrice, badges, recommended: checked && rec?.row?.link===row.link}));
           results.append(grid);
         }
         if (olderMatches.length) appendGroup(olderMatches.slice(0, freshMatches.length ? 6 : 12), t.olderGroup, freshMatches.length ? t.olderGroupNote : t.recRecordedShort);
@@ -755,8 +764,17 @@ export function mountExperience(ctx) {
   function productMedia(row) {
     if (row.image) {
       const img = document.createElement('img');
-      img.src = row.image; img.alt = row.name; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
-      img.addEventListener('error', () => img.replaceWith(fallbackMedia(row)), {once:true});
+      img.alt = row.name; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+      const dropBroken = () => {
+        const card = img.closest('.assist-card');
+        if (card) card.hidden = true;
+        else img.replaceWith(fallbackMedia(row));
+      };
+      img.addEventListener('error', dropBroken, {once:true});
+      img.addEventListener('load', () => { if (!img.naturalWidth) dropBroken(); }, {once:true});
+      img.loading = 'eager';
+      img.src = row.image;
+      window.setTimeout(() => { if (!img.naturalWidth) dropBroken(); }, 2200);
       markPhotoBlend(img);
       return img;
     }
@@ -768,7 +786,6 @@ export function mountExperience(ctx) {
     const apply = (mode) => { img.classList.toggle('photo-blend', mode==='blend'); };
     const fallback = () => apply(/\.(png|webp|svg)(\?|$)/i.test(img.src) ? 'plain' : 'blend');
     const probe = new Image();
-    probe.crossOrigin = 'anonymous';
     probe.referrerPolicy = 'no-referrer';
     probe.onload = () => {
       try {
@@ -856,8 +873,9 @@ export function mountExperience(ctx) {
     const compare = el('button', t.comparePlus, 'catalog-compare assist-compare-pill'); compare.type='button';
     compare.dataset.compareLink = row.link;
     compare.addEventListener('click', event => { event.stopPropagation(); addCompare(row); });
-    media.append(photo, fav, compare);
+    media.append(photo, fav);
     card.append(media);
+    card.dataset.productImage = row.image || '';
     const body = el('div','','assist-card-body');
     const priceRow = el('div','','assist-price-row');
     priceRow.append(row.price ? ltrValue(money(row.price), 'p', 'catalog-price') : el('p', t.notAvailable, 'catalog-price'));
@@ -874,7 +892,7 @@ export function mountExperience(ctx) {
     store.className='catalog-cta assist-store-link'; store.href=row.link; store.target='_blank'; store.rel='sponsored nofollow noopener noreferrer';
     store.textContent=t.viewStore;
     store.addEventListener('click', () => recordRecent(storage, {...row, market: ctx.getMarket()}, ctx.getMarket()));
-    foot.append(store);
+    foot.append(store, compare);
     body.append(foot);
     if (priceNeedsWarning(row) && row.price) body.append(staleWarning(row));
     card.append(body);
