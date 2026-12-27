@@ -1453,10 +1453,10 @@ body.focus-panel .account-page { display: block; }
   .assist-entry, .scan-entry { width: 100%; margin-inline-end: 0; }
   .assist-grid, .saved-grid { grid-template-columns: 1fr; }
   .budget-chips { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .assist-card { grid-template-columns: 96px minmax(0, 1fr); }
-  .assist-card img, .assist-fallback { height: 96px; }
-  .assist-card .card-actions { grid-column: 1 / -1; }
+  .assist-grid .assist-card { grid-template-columns: 1fr; }
+  .assist-grid .assist-card img, .assist-grid .assist-fallback { height: 140px; }
   .assist-card .card-actions a, .assist-card .card-actions button { width: 100%; }
+  .saved-grid .assist-card { grid-template-columns: 72px minmax(0, 1fr); }
   .account-nav { grid-template-columns: 1fr 1fr; }
   .account-stats { grid-template-columns: 1fr; }
   .compare-table thead, .compare-table tr { display: grid; grid-template-columns: 1fr 1fr; }
