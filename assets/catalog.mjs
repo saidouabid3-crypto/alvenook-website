@@ -405,7 +405,7 @@ async function loadCatalogIndex(market, signal) {
   if (!Object.hasOwn(currencies,market)) return null;
   if (indexMemory.has(market)) return indexMemory.get(market);
   const url=new URL('./catalog-index/'+market+'.json', import.meta.url);
-  url.searchParams.set('v', '20261227-39');
+  url.searchParams.set('v', '20261227-42');
   let data=null;
   try {
     const response=await fetch(url,{signal,credentials:'omit',cache:'no-cache'});
@@ -589,6 +589,7 @@ function mount() {
     renderSidebar();
     renderDeals();
     renderHero();
+    renderStorefront();
     renderFilterChips();
     publishCatalog();
   }
@@ -670,6 +671,92 @@ function mount() {
         dealSpotlight.append(card);
       }
     }
+  }
+  function storefrontPhoto(row) {
+    const img=document.createElement('img');
+    img.alt='';
+    img.loading='lazy';
+    img.decoding='async';
+    img.referrerPolicy='no-referrer';
+    img.src=row.image;
+    return img;
+  }
+  function picturedRows() {
+    const fresh=sourceRows.filter(row=>row.image && row.price && !row.stale);
+    return fresh.length>=4 ? fresh : sourceRows.filter(row=>row.image && row.price);
+  }
+  function renderStorefront() {
+    const pool=picturedRows();
+    const stage=document.querySelector('[data-hero-stage]');
+    if(stage) {
+      const shots=[];
+      for(const row of pool) {
+        if(shots.some(item=>item.category===row.category || item.image===row.image)) continue;
+        shots.push(row);
+        if(shots.length===3) break;
+      }
+      stage.replaceChildren(...shots.map(row=>{
+        const figure=document.createElement('figure');
+        figure.className='store-hero-shot';
+        const photo=storefrontPhoto(row);
+        photo.loading='eager';
+        photo.alt=row.name;
+        photo.addEventListener('error',()=>figure.remove(),{once:true});
+        const caption=document.createElement('figcaption');
+        caption.dir='ltr';
+        caption.textContent=formatPrice(row.price,currencies[market.value],language);
+        figure.append(photo, caption);
+        figure.addEventListener('click',()=>openProductSheet(row));
+        return figure;
+      }));
+    }
+    for(const pill of pills) {
+      const kind=pill.dataset.categoryPill||'';
+      const cover=pool.find(row=>!kind || (row.category||'other')===kind);
+      const icon=pill.querySelector('.cat-icon');
+      if(!cover || !icon) continue;
+      const photo=storefrontPhoto(cover);
+      photo.addEventListener('error',()=>{},{once:true});
+      icon.replaceChildren(photo);
+    }
+    const rail=document.querySelector('[data-home-pick-grid]');
+    const section=document.querySelector('[data-home-picks]');
+    if(!rail || !section) return;
+    const picks=[];
+    for(const row of pool) {
+      if(picks.some(item=>item.category===row.category) && picks.length<6) continue;
+      picks.push(row);
+      if(picks.length===8) break;
+    }
+    if(picks.length<4) {
+      for(const row of pool) {
+        if(picks.includes(row)) continue;
+        picks.push(row);
+        if(picks.length===8) break;
+      }
+    }
+    section.hidden=picks.length<4;
+    rail.replaceChildren(...picks.map(row=>{
+      const item=el('li','','store-pick');
+      const photo=el('button','','store-pick-photo');
+      photo.type='button';
+      photo.setAttribute('aria-label', row.name);
+      const img=storefrontPhoto(row);
+      img.alt=row.name;
+      img.addEventListener('error',()=>photo.replaceChildren(displayArt(row.category||'other')),{once:true});
+      photo.append(img);
+      photo.addEventListener('click',()=>openProductSheet(row));
+      const price=el('p',formatPrice(row.price,currencies[market.value],language),'store-pick-price');
+      price.dir='ltr';
+      const name=el('button',row.name,'store-pick-name');
+      name.type='button';
+      name.dir='auto';
+      name.addEventListener('click',()=>openProductSheet(row));
+      const store=el('p',row.store,'store-pick-store');
+      store.dir='auto';
+      item.append(photo, price, name, store);
+      return item;
+    }));
   }
   function renderSidebar() {
     if(categoryList) {
@@ -1004,11 +1091,8 @@ function mount() {
       media.append(img);
       media.addEventListener('click',()=>openProductSheet(row));
     }
-    if(row.discount) {
-      media.append(discountBadge(row.discount));
-    }
     if(row.stale) body.append(el('span', language==='en'?'Price older than 30 days':language==='fr'?'Prix de plus de 30 jours':language==='ar'?'سعر أقدم من 30 يوماً':'Precio de hace más de 30 días','stale-tag'));
-    body.append(media, store, name);
+    body.append(media);
     if(row.price) {
       const priceRow=el('div','','catalog-price-row');
       const price=el('p',formatPrice(row.price,currencies[market.value],language),'catalog-price');price.dir='ltr';
@@ -1019,9 +1103,8 @@ function mount() {
         priceRow.append(old);
       }
       body.append(priceRow);
-      const saved=verifiedSavings(row);
-      if(saved!==null) body.append(el('span',(language==='en'?'You save ':language==='fr'?'Vous économisez ':language==='ar'?'توفّر ':'Ahorras ')+formatPrice(saved,currencies[market.value],language),'savings-tag'));
     } else body.append(el('p',t[4],'catalog-store'));
+    body.append(name, store);
     const actions=document.createElement('div');
     actions.className='card-actions';
     actions.append(cta, sheetBtn);

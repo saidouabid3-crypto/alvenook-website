@@ -1,0 +1,561 @@
+/* Alvenook storefront. Loaded after the existing styles so the shopping layout can replace the old banner. */
+
+:root {
+  --store-ink: #10211c;
+  --store-muted: #5c6b66;
+  --store-line: #e3ebe6;
+  --store-soft: #f4f7f5;
+  --store-brand: #0b5f54;
+  --store-lime: #b6e35a;
+}
+
+body.marketplace-home,
+body {
+  background: #f6f7f5;
+  color: var(--store-ink);
+}
+
+.marketplace-home .wrap,
+.wrap { width: min(1240px, calc(100% - 1.4rem)); }
+
+.site-header {
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom: 1px solid var(--store-line);
+  backdrop-filter: blur(12px);
+}
+
+.marketplace-home .header-inner { min-height: 68px; }
+
+.marketplace-home .primary-nav a {
+  border-radius: 999px;
+  font-weight: 750;
+}
+
+.market-hero { padding: 0.9rem 0 0.2rem; background: transparent; }
+
+.marketplace-home .hero-banner.store-hero {
+  display: grid;
+  gap: 1rem;
+  min-height: 0;
+  padding: 1.15rem 1rem 1.2rem;
+  border-radius: 28px;
+  color: var(--store-ink);
+  background:
+    radial-gradient(90% 70% at 100% 0%, rgba(182, 227, 90, 0.34), transparent 48%),
+    linear-gradient(180deg, #ffffff 0%, #eef4f0 100%);
+  box-shadow: 0 18px 40px rgba(16, 33, 28, 0.06);
+  overflow: hidden;
+}
+
+.marketplace-home .hero-banner.store-hero::before,
+.marketplace-home .hero-banner.store-hero::after,
+.hero-art,
+.hero-checks,
+.trust-strip,
+.deal-spotlight,
+.deals-section,
+.promo-row,
+#features,
+#countries,
+#faq,
+#contact { display: none !important; }
+
+.marketplace-home .hero-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 38rem;
+}
+
+.marketplace-home .hero-badge {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 0.75rem;
+  padding: 0.42rem 0.8rem;
+  max-width: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--store-brand);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  transform: none;
+  box-shadow: none;
+  text-align: start;
+}
+
+.marketplace-home .store-hero h1 {
+  margin: 0;
+  color: var(--store-ink);
+  font-size: clamp(2rem, 8vw, 3.5rem);
+  line-height: 0.96;
+  letter-spacing: -0.05em;
+  font-weight: 800;
+}
+
+.marketplace-home .hero-accent { color: var(--store-brand); font-style: normal; }
+
+.marketplace-home .store-hero .market-lede {
+  margin: 0.75rem 0 0;
+  color: var(--store-muted);
+  font-size: 1rem;
+  line-height: 1.45;
+  max-width: 36rem;
+}
+
+.marketplace-home .hero-search {
+  width: 100%;
+  margin-top: 1.05rem;
+  padding: 0.32rem 0.32rem 0.32rem 0.95rem;
+  border: 1px solid #d5e0db;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(16, 33, 28, 0.05);
+}
+
+.marketplace-home .hero-search-submit { background: var(--store-brand); }
+
+.marketplace-home .assist-entry,
+.marketplace-home .scan-entry {
+  min-height: 44px;
+  margin-top: 0.7rem;
+  border-radius: 999px;
+  font-weight: 750;
+}
+
+.marketplace-home .assist-entry {
+  background: var(--store-brand);
+  border-color: var(--store-brand);
+  color: #fff;
+}
+
+.marketplace-home .scan-entry {
+  background: #fff;
+  border-color: #d5e0db;
+  color: var(--store-brand);
+}
+
+.marketplace-home .trend-pills { margin-top: 0.85rem; }
+
+.marketplace-home .trend-pills button {
+  border: 1px solid var(--store-line);
+  background: #fff;
+  color: #31443e;
+}
+
+.store-hero-stage {
+  display: flex;
+  gap: 0.7rem;
+  overflow-x: auto;
+  padding-bottom: 0.15rem;
+  scrollbar-width: none;
+}
+
+.store-hero-stage::-webkit-scrollbar { display: none; }
+
+.store-hero-shot {
+  position: relative;
+  flex: 0 0 78%;
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  margin: 0;
+  padding: 1.1rem 1rem 2.2rem;
+  border: 1px solid var(--store-line);
+  border-radius: 22px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.store-hero-shot img {
+  width: 100%;
+  height: 190px;
+  object-fit: contain;
+}
+
+.store-hero-shot figcaption {
+  position: absolute;
+  inset-inline-start: 0.7rem;
+  bottom: 0.7rem;
+  max-width: calc(100% - 1.4rem);
+  padding: 0.28rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--store-ink);
+  font-size: 0.75rem;
+  font-weight: 750;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.category-bar {
+  margin: 1rem 0 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.marketplace-home .category-icons {
+  display: flex;
+  justify-content: flex-start;
+  gap: 0.7rem;
+  overflow-x: auto;
+  padding: 0.1rem 0 0.35rem;
+}
+
+.marketplace-home .category-icons button {
+  flex: 0 0 104px;
+  min-width: 104px;
+  gap: 0.45rem;
+  padding: 0.2rem 0.15rem 0.35rem;
+  font-size: 0.8rem;
+}
+
+.marketplace-home .category-icons button + button::before { display: none; }
+
+.marketplace-home .category-icons .cat-icon {
+  width: 88px;
+  height: 88px;
+  border-radius: 24px;
+  background: #fff;
+  border: 1px solid var(--store-line);
+  overflow: hidden;
+  color: var(--store-brand);
+}
+
+.marketplace-home .category-icons .cat-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+.marketplace-home .category-icons button[aria-pressed="true"] .cat-icon {
+  border-color: var(--store-brand);
+  box-shadow: inset 0 0 0 1px var(--store-brand);
+  background: #f3faf7;
+}
+
+.store-picks { margin: 1.35rem 0 0.2rem; }
+
+.store-picks-head,
+.deals-head,
+.catalog-main-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-bottom: 0.9rem;
+}
+
+.store-picks h2,
+.catalog-main-head h2,
+.section-head h2,
+.shop-assist h2 {
+  margin: 0;
+  letter-spacing: -0.04em;
+}
+
+.store-picks h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); }
+
+.store-picks-head a {
+  color: var(--store-brand);
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.store-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.store-pick { display: grid; gap: 0.4rem; min-width: 0; }
+
+.store-pick-photo,
+.marketplace-home .catalog-photo,
+.marketplace-home .catalog-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  overflow: hidden;
+  padding: 0.9rem;
+  cursor: pointer;
+}
+
+.store-pick-photo img,
+.marketplace-home .catalog-photo img,
+.marketplace-home .catalog-art img,
+.marketplace-home .catalog-art svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.store-pick-price,
+.marketplace-home .catalog-price {
+  margin: 0;
+  color: var(--store-ink);
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.store-pick-name,
+.marketplace-home .catalog-card-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: start;
+  color: var(--store-ink);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.store-pick-store,
+.marketplace-home .catalog-store-badge {
+  margin: 0;
+  color: var(--store-muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.catalog-discount,
+.savings-tag,
+.assist-badge-off,
+.spotlight-pill { display: none !important; }
+
+.marketplace-home .catalog-old-price {
+  color: #7b8782;
+  font-size: 0.82rem;
+}
+
+.shop-assist {
+  margin-top: 1.5rem;
+  padding: 1.15rem 1rem 1.2rem;
+  border: 1px solid var(--store-line);
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: none;
+}
+
+.partner-strip { padding: 1.3rem 0 0.3rem; }
+
+.partner-card {
+  background: #fff;
+  border-color: var(--store-line);
+  border-radius: 22px;
+}
+
+.partner-media,
+.partner-media img {
+  height: auto;
+  max-height: none;
+  object-fit: contain;
+}
+
+.catalog-results { margin-top: 0.4rem; padding: 1.1rem 0 1.5rem; }
+
+.catalog-layout { display: grid; gap: 1rem; }
+
+.catalog-sidebar {
+  padding: 1rem;
+  border: 1px solid var(--store-line);
+  border-radius: 22px;
+  background: #fff;
+}
+
+.discount-filter,
+.catalog-sidebar h3:has(+ .discount-filter),
+.catalog-sidebar label.deals-toggle:has([data-deals-only]),
+.catalog-sidebar h3:has(+ label.deals-toggle:has([data-deals-only])) { display: none; }
+
+.marketplace-home .catalog-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.15rem 0.75rem;
+}
+
+.marketplace-home .catalog-card { background: transparent; }
+
+.card-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.2rem; }
+
+.catalog-cta,
+.catalog-details {
+  min-height: 38px;
+  border-radius: 999px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.marketplace-home .catalog-card {
+  background: #fff;
+  border-color: var(--store-line);
+  box-shadow: none;
+}
+
+.marketplace-home .shop-assist {
+  background: #fff;
+}
+
+.catalog-cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.85rem;
+  background: var(--store-brand);
+  color: #fff;
+  text-decoration: none;
+}
+
+.section { padding: 1.7rem 0; }
+
+.card,
+.guide-card,
+.country,
+.contact-card,
+.cta-band {
+  background: #fff;
+  border: 1px solid var(--store-line);
+  border-radius: 20px;
+  box-shadow: none;
+}
+
+.site-footer {
+  margin-top: 1.6rem;
+  background: #0d2a24;
+  color: #e7f2ee;
+}
+
+.assist-media,
+.assist-photo { background: #f7f8f6; border-radius: 20px; }
+
+.assist-card { min-width: 0; }
+
+.assist-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  height: auto;
+  padding: 18px 18px 46px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.assist-photo img,
+.assist-media .assist-fallback {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.suggest-grid .assist-card,
+.account-page .assist-card { min-width: 0; }
+
+.assist-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.15rem;
+  align-items: start;
+}
+
+.assist-store {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assist-store-link { justify-self: start; }
+
+.type-tile {
+  border-color: var(--store-line);
+  background: #fff;
+}
+
+.account-page,
+.compare-view { padding-top: 1rem; }
+
+#asistente,
+#catalog-results,
+#mi-cuenta,
+#comparar { scroll-margin-top: 88px; }
+
+@media (max-width: 799px) {
+  .marketplace-home .assist-entry,
+  .marketplace-home .scan-entry { width: 100%; margin-inline-end: 0; }
+}
+
+@media (min-width: 800px) {
+  .marketplace-home .wrap,
+  .wrap { width: min(1240px, calc(100% - 2.6rem)); }
+
+  .marketplace-home .hero-banner.store-hero {
+    grid-template-columns: minmax(0, 0.9fr) minmax(340px, 1.1fr);
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.7rem 1.6rem;
+    min-height: 460px;
+  }
+
+  .store-hero-stage {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    grid-template-rows: 1fr 1fr;
+    overflow: visible;
+    min-height: 380px;
+  }
+
+  .store-hero-shot { flex: none; min-height: 0; }
+  .store-hero-shot:first-child { grid-row: 1 / span 2; }
+  .store-hero-shot img { height: 100%; max-height: 340px; }
+  .store-hero-shot:not(:first-child) img { max-height: 150px; }
+
+  .marketplace-home .category-icons {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    overflow: visible;
+  }
+
+  .marketplace-home .category-icons button { flex: none; width: auto; min-width: 0; }
+
+  .store-pick-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.2rem 1rem; }
+
+  .catalog-layout { grid-template-columns: 250px minmax(0, 1fr); align-items: start; }
+  .marketplace-home .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1180px) {
+  .marketplace-home .catalog-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+[dir="rtl"] .marketplace-home .hero-search { padding: 0.32rem 0.95rem 0.32rem 0.32rem; }
+
+[dir="rtl"] .store-pick-name,
+[dir="rtl"] .marketplace-home .catalog-card-title,
+[dir="rtl"] .store-pick-store,
+[dir="rtl"] .marketplace-home .catalog-store-badge,
+[dir="rtl"] .store-hero-shot figcaption {
+  text-align: right;
+}
+
+[dir="rtl"] .store-hero-shot figcaption { unicode-bidi: plaintext; }
