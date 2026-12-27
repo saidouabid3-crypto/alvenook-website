@@ -148,6 +148,9 @@ export function sortAssistant(rows, priority, query, language) {
   if (priority === 'match' && String(query || '').trim()) {
     return list.sort((a, b) => (matchScore(b, query) - matchScore(a, query)) || byPrice(a, b));
   }
+  if (priority === 'recent') {
+    return list.sort((a, b) => (Date.parse(b.feedUpdatedAt || 0) - Date.parse(a.feedUpdatedAt || 0)) || byPrice(a, b));
+  }
   return list.sort(byPrice);
 }
 
