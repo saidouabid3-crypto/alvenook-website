@@ -772,7 +772,8 @@ function mount() {
         list.className='history-list';
         for(const point of state.points) {
           const item=document.createElement('li');
-          item.textContent=point.date+' · '+formatPrice(point.newPrice, currencies[market.value], language);
+          const stamp=new Date(point.date);
+          item.textContent=(Number.isNaN(stamp.getTime())?point.date:stamp.toLocaleDateString(language==='ar'?'ar-u-nu-latn':language==='fr'?'fr-FR':language==='en'?'en-GB':'es-ES'))+' · '+formatPrice(point.newPrice, currencies[market.value], language);
           list.append(item);
         }
         box.append(list);
@@ -941,7 +942,8 @@ function mount() {
       feedStamp=latestFeedStamp(preview.rows) ? clock.format(new Date(latestFeedStamp(preview.rows))) : clock.format(preview.stamp);
       setSource(matchQuery(preview.rows,q));
       syncStockFilter();
-      previewLabel=previewT[0]+' '+clock.format(preview.stamp)+' · '+currencies[selected];
+      const snapshotStamp=latestFeedStamp(preview.rows);
+      previewLabel=previewT[0]+' '+clock.format(snapshotStamp ? new Date(snapshotStamp) : preview.stamp)+' · '+currencies[selected];
       setNotice(sourceRows.length ? previewLabel : t[2]);
       section.setAttribute('aria-busy','false');
       render();

@@ -212,6 +212,15 @@ test('distinct variants stay visible and stale prices are marked',()=>{
   const stale={...es,feedUpdatedAt:'2026-10-01T00:00:00Z'};
   assert.equal(selectOffers([stale],'es','reno')[0].stale,true);
 });
+test('mixed comparison names do not claim a single product type',async()=>{
+  const {comparisonNameType, defaultComparisonName}=await import('../assets/shop.mjs');
+  const type=comparisonNameType([
+    {name:'Ray-Ban RB2140', productType:'sunglasses'},
+    {name:'VEVOR Red de Rebote', productType:'other'}
+  ]);
+  assert.equal(type,'other');
+  assert.match(defaultComparisonName(type,'es', new Date('2026-12-27')), /Otros productos/);
+});
 test('portable accessories are not classified as laptops',async()=>{
   const {inferProductType}=await import('../assets/shop.mjs');
   assert.equal(inferProductType({name:'VEVOR Soporte para Armas de Fuego Portátil y Plegable'}),'other');

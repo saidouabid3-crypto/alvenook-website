@@ -224,6 +224,11 @@ export function comparisonDiffers(values) {
   return new Set(clean).size > 1;
 }
 
+export function comparisonNameType(items = []) {
+  const types = [...new Set(items.map(item => item?.productType || inferProductType(item)).filter(Boolean))];
+  return types.length === 1 ? types[0] : 'other';
+}
+
 export function defaultComparisonName(type, language, date = new Date()) {
   const label = productTypeLabel(type || 'other', language);
   const stamp = date.toLocaleDateString(language === 'ar' ? 'ar' : language === 'fr' ? 'fr-FR' : language === 'en' ? 'en-GB' : 'es-ES');

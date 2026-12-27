@@ -8,7 +8,7 @@ import {
 import {
   COMPARE_LIMIT, assistantMatches, sortAssistant, recommendFromMatches, resultBadges,
   cheapestAboveBudget, typesFromRows, compareCompatibility, priceDelta, lowestComparablePrice,
-  comparisonDiffers, defaultComparisonName, inferProductType, productTypeLabel, parseAmount,
+  comparisonDiffers, comparisonNameType, defaultComparisonName, inferProductType, productTypeLabel, parseAmount,
   groupRecentByDay
 } from './shop.mjs';
 
@@ -21,6 +21,13 @@ function formatPrice(n, currency, language) {
 function barcodeDigits(value) {
   const digits = String(value ?? '').replace(/\D/g, '');
   return digits.length >= 8 && digits.length <= 14 ? digits : '';
+}
+function arabicCount(n, one, two, few, many) {
+  const count = Number(n) || 0;
+  if (count === 1) return one;
+  if (count === 2) return two;
+  if (count >= 3 && count <= 10) return few.replace('{n}', String(count));
+  return many.replace('{n}', String(count));
 }
 
 const copy = {
@@ -52,7 +59,7 @@ const copy = {
     account:'Mi cuenta', overview:'Resumen', favorites:'Favoritos', recent:'Vistos recientemente',
     comparisons:'Comparaciones', prefs:'Preferencias', localOnly:'Guardado solo en este navegador',
     continueSearch:'Continuar mi búsqueda', continueBtn:'Continuar', seeAllItems:'Ver todo',
-    savedAt:'Guardado a {price}', lastSaved:'Último precio guardado', dropped:'Ha bajado {amount} desde que lo guardaste',
+    savedAt:'Guardado a {price}', viewedAt:'Visto a {price}', lastSaved:'Último precio guardado', dropped:'Ha bajado {amount} desde que lo guardaste',
     risen:'Ha subido {amount} desde que lo guardaste', watch:'Mostrar cambios de precio aquí',
     noNotify:'No enviamos notificaciones.', removed:'Producto eliminado', undo:'Deshacer',
     favLimit:'Has alcanzado el límite de 80 favoritos. Quita un producto para guardar otro.',
@@ -105,7 +112,7 @@ copy.en = {...copy.es,
   account:'My account', overview:'Overview', favorites:'Favourites', recent:'Recently viewed',
   comparisons:'Comparisons', prefs:'Preferences', localOnly:'Saved only in this browser',
   continueSearch:'Continue my search', continueBtn:'Continue', seeAllItems:'See all',
-  savedAt:'Saved at {price}', lastSaved:'Last saved price', dropped:'Down {amount} since you saved it',
+  savedAt:'Saved at {price}', viewedAt:'Viewed at {price}', lastSaved:'Last saved price', dropped:'Down {amount} since you saved it',
   risen:'Up {amount} since you saved it', watch:'Show price changes here',
   noNotify:'We do not send notifications.', removed:'Product removed', undo:'Undo',
   favLimit:'You have reached the 80 favourite limit. Remove a product to save another.',
@@ -157,7 +164,7 @@ copy.fr = {...copy.es,
   account:'Mon compte', overview:'Aperçu', favorites:'Favoris', recent:'Vus récemment',
   comparisons:'Comparaisons', prefs:'Préférences', localOnly:'Enregistré uniquement dans ce navigateur',
   continueSearch:'Continuer ma recherche', continueBtn:'Continuer', seeAllItems:'Tout voir',
-  savedAt:'Enregistré à {price}', lastSaved:'Dernier prix enregistré', dropped:'A baissé de {amount} depuis l’enregistrement',
+  savedAt:'Enregistré à {price}', viewedAt:'Vu à {price}', lastSaved:'Dernier prix enregistré', dropped:'A baissé de {amount} depuis l’enregistrement',
   risen:'A augmenté de {amount} depuis l’enregistrement', watch:'Afficher les changements de prix ici',
   noNotify:'Nous n’envoyons pas de notifications.', removed:'Produit retiré', undo:'Annuler',
   favLimit:'Vous avez atteint la limite de 80 favoris. Retirez un produit pour en enregistrer un autre.',
@@ -191,8 +198,8 @@ copy.ar = {...copy.es,
   badAmount:'أدخل مبلغاً أكبر من 0.', minOverMax:'لا يمكن أن يتجاوز السعر الأدنى السعر الأقصى.',
   moreFilters:'مزيد من عوامل التصفية', minPrice:'السعر الأدنى', store:'المتجر', stockOnly:'المخزون المؤكد فقط',
   dealsOnly:'العروض المخفّضة فقط', payLess:'ادفع أقل ما يمكن', topDiscount:'أعلى خصم',
-  bestMatch:'أفضل تطابق', seeN:'عرض {n} منتجات', pickFirst:'اختر منتجاً وميزانيتك لعرض الخيارات.',
-  resultsUntil:'{n} منتجات حتى {price}', underBudget:'{amount} أقل من ميزانيتك',
+  bestMatch:'أفضل تطابق', seeN:'عرض المنتجات', pickFirst:'اختر منتجاً وميزانيتك لعرض الخيارات.',
+  resultsUntil:'{n} منتجاً حتى {price}', underBudget:'{amount} أقل من ميزانيتك',
   lowest:'أقل سعر', highestOff:'أعلى خصم', compareFirst:'قارن أول 3',
   oneOnly:'هناك منتج واحد فقط يطابق هذه المعايير.', none:'لا توجد منتجات من هذا النوع ضمن ميزانيتك.',
   clearExtra:'إزالة عوامل التصفية الإضافية', changeBudget:'تغيير الميزانية', seeCheapest:'عرض الأرخص: {price}',
@@ -209,7 +216,7 @@ copy.ar = {...copy.es,
   account:'حسابي', overview:'نظرة عامة', favorites:'المفضلة', recent:'شوهدت مؤخراً',
   comparisons:'المقارنات', prefs:'التفضيلات', localOnly:'محفوظ فقط في هذا المتصفح',
   continueSearch:'متابعة بحثي', continueBtn:'متابعة', seeAllItems:'عرض الكل',
-  savedAt:'حُفظ بسعر {price}', lastSaved:'آخر سعر محفوظ', dropped:'انخفض {amount} منذ حفظه',
+  savedAt:'حُفظ بسعر {price}', viewedAt:'شوهد بسعر {price}', lastSaved:'آخر سعر محفوظ', dropped:'انخفض {amount} منذ حفظه',
   risen:'ارتفع {amount} منذ حفظه', watch:'إظهار تغيّرات السعر هنا',
   noNotify:'لا نرسل إشعارات.', removed:'تمت إزالة المنتج', undo:'تراجع',
   favLimit:'بلغت حد 80 منتجاً في المفضلة. أزل منتجاً لحفظ آخر.',
@@ -231,7 +238,7 @@ copy.ar = {...copy.es,
   approx:'سعر تقريبي', stalePrice:'سعر أقدم من 30 يوماً', camera:'استخدام الكاميرا', barcodeGo:'بحث بالرمز', noCamera:'هذا المتصفح لا يقرأ الرموز بالكاميرا. اكتب الرقم.',
   price:'السعر', diffLow:'الفرق عن أقل سعر', budget:'الميزانية', discount:'الخصم',
   brand:'العلامة', type:'نوع المنتج', availability:'التوفّر', updated:'تحديث السعر', size:'المقاس',
-  stepOf:'الخطوة {n} من 3', back:'رجوع', next:'متابعة', showResults:'عرض {n} منتجات'
+  stepOf:'الخطوة {n} من 3', back:'رجوع', next:'متابعة', showResults:'عرض المنتجات'
 };
 
 const fill = (text, vars={}) => String(text).replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? '');
@@ -240,6 +247,14 @@ const el = (tag, text, className) => { const node=document.createElement(tag); i
 export function mountExperience(ctx) {
   if (!document.querySelector('[data-catalog-form]')) return;
   const t = copy[ctx.language] || copy.es;
+  const countLabel = (n, template) => {
+    if (ctx.language !== 'ar') return fill(template, {n});
+    return arabicCount(n, 'عرض منتج واحد', 'عرض منتجين', 'عرض {n} منتجات', 'عرض {n} منتجاً');
+  };
+  const resultsLabel = (n, price) => {
+    if (ctx.language !== 'ar') return fill(t.resultsUntil, {n, price});
+    return arabicCount(n, 'منتج واحد حتى '+price, 'منتجان حتى '+price, '{n} منتجات حتى '+price, '{n} منتجاً حتى '+price);
+  };
   const storage = ctx.storage;
   let catalog = {rows:[], partial:false, failed:false, loading:true};
   let assist = readAssistant(storage, ctx.getMarket()) || {query: ctx.getQuery() || '', productType:'', maxPrice:null, minPrice:null, store:'', inStockOnly:false, dealsOnly:false, priority:'price'};
@@ -390,7 +405,7 @@ export function mountExperience(ctx) {
       lab.append(input, document.createTextNode(label));
       radios.append(lab);
     }
-    const go = el('button', fill(t.seeN, {n: assistantMatches(currentRows(), {...assist, query:q.value, maxPrice: parseAmount(budget.value) || assist.maxPrice}).length}), 'assist-go');
+    const go = el('button', countLabel(assistantMatches(currentRows(), {...assist, query:q.value, maxPrice: parseAmount(budget.value) || assist.maxPrice}).length, t.seeN), 'assist-go');
     go.type = 'submit';
     side.append(el('h3', t.step1), qLabel, typeGrid, el('h3', t.step2), budgetLabel, chips, note, details, el('h3', t.step3), radios, err, go);
     side.addEventListener('submit', event => {
@@ -407,7 +422,7 @@ export function mountExperience(ctx) {
       assistReady = true;
       persistAssist();
       renderAssist();
-      announce(fill(t.resultsUntil, {n: assistMatchesNow().length, price: money(assist.maxPrice)}));
+      announce(resultsLabel(assistMatchesNow().length, money(assist.maxPrice)));
     });
     const results = el('div','','assist-results');
     if (catalog.failed) {
@@ -416,7 +431,7 @@ export function mountExperience(ctx) {
       results.append(el('p', t.pickFirst, 'assist-empty'));
     } else {
       if (catalog.partial) results.append(el('p', t.partial, 'assist-note'), retryBtn());
-      results.append(el('h3', fill(t.resultsUntil, {n: matches.length, price: money(assist.maxPrice)})));
+      results.append(el('h3', resultsLabel(matches.length, money(assist.maxPrice))));
       if (rec) {
         const recBox = el('div','','assist-rec');
         recBox.append(el('strong', t.recommend));
@@ -574,8 +589,7 @@ export function mountExperience(ctx) {
     diffs.append(diffsInput, document.createTextNode(' '+t.diffsOnly));
     const save = el('button', t.saveCompare, 'assist-go'); save.type='button';
     save.addEventListener('click', () => {
-      const type = items[0]?.productType || 'other';
-      const entry = {id: 'cmp-'+Date.now(), name: defaultComparisonName(type, ctx.language), createdAt: new Date().toISOString(), items};
+      const entry = {id: 'cmp-'+Date.now(), name: defaultComparisonName(comparisonNameType(items), ctx.language), createdAt: new Date().toISOString(), items};
       const result = saveComparison(storage, ctx.getMarket(), entry);
       announce(result.ok ? t.savedCompare : t.compareLimitSaved);
       if (result.ok) location.hash = 'mi-cuenta/comparaciones';
@@ -613,7 +627,8 @@ export function mountExperience(ctx) {
       tr.append(el('th', label));
       values.forEach((value, i) => {
         const td = el('td', value);
-        if (items[i].price && items[i].price===low) td.classList.add('is-low');
+        td.dataset.product = items[i].name;
+        if ((label===t.price || label===t.diffLow) && items[i].price && items[i].price===low) td.classList.add('is-low');
         tr.append(td);
       });
       table.append(tr);
@@ -622,6 +637,7 @@ export function mountExperience(ctx) {
     foot.append(el('th', t.viewStore));
     for (const row of items) {
       const td = document.createElement('td');
+      td.dataset.product = row.name;
       const a = document.createElement('a');
       a.href=row.link; a.target='_blank'; a.rel='sponsored nofollow noopener noreferrer'; a.textContent=t.viewStore;
       td.append(a); foot.append(td);
@@ -725,9 +741,9 @@ export function mountExperience(ctx) {
     const row = live || saved;
     const card = productCard(row);
     const extra = el('div','','saved-extra');
-    if (saved.price) extra.append(el('p', fill(t.savedAt, {price: money(saved.price)}), 'assist-note'));
-    if (!live && saved.price) extra.append(el('p', t.lastSaved+': '+money(saved.price), 'assist-note'));
-    if (live && saved.price) {
+    if (saved.price) extra.append(el('p', fill(kind==='recent' ? t.viewedAt : t.savedAt, {price: money(saved.price)}), 'assist-note'));
+    if (kind==='fav' && !live && saved.price) extra.append(el('p', t.lastSaved+': '+money(saved.price), 'assist-note'));
+    if (kind==='fav' && live && saved.price) {
       const delta = priceDelta(saved.price, live.price);
       if (delta && delta.direction!=='same' && saved.watch) extra.append(el('p', fill(delta.direction==='down'?t.dropped:t.risen, {amount: money(delta.amount)}), delta.direction==='down'?'fav-drop':'assist-note'));
     }
@@ -864,7 +880,9 @@ export function mountExperience(ctx) {
     recent.append(recentInput, document.createTextNode(' '+t.saveRecent));
     const clear = el('button', t.clearAll, 'danger-btn'); clear.type='button';
     clear.addEventListener('click', () => { if (confirm(t.clearAsk)) { clearLocalData(storage); renderAccount(); } });
-    main.append(form, recent, clear);
+    const prefsBox = el('div','','account-prefs');
+    prefsBox.append(form, recent, clear);
+    main.append(prefsBox);
   }
 
   function openScan() {
@@ -892,8 +910,12 @@ export function mountExperience(ctx) {
   ensureShell();
   document.querySelector('[data-open-assist]')?.addEventListener('click', () => { location.hash='asistente'; });
   document.querySelector('[data-open-scan]')?.addEventListener('click', openScan);
-  document.querySelector('[data-open-account]')?.addEventListener('click', event => { event.preventDefault(); location.hash='mi-cuenta'; });
-  document.querySelector('[data-open-favorites]')?.addEventListener('click', event => { event.preventDefault(); location.hash='mi-cuenta/favoritos'; });
+  const openAccount = (hash) => {
+    if (location.hash.replace('#','') === hash) route();
+    else location.hash = hash;
+  };
+  document.querySelector('[data-open-account]')?.addEventListener('click', event => { event.preventDefault(); openAccount('mi-cuenta'); });
+  document.querySelector('[data-open-favorites]')?.addEventListener('click', event => { event.preventDefault(); openAccount('mi-cuenta/favoritos'); });
   document.addEventListener('click', event => {
     const btn = event.target.closest('[data-compare-link]');
     if (!btn || btn.closest('.assist-card') || btn.closest('.saved-grid')) return;
