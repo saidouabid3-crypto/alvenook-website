@@ -116,6 +116,25 @@ export function latestFeedStamp(rows) {
   const stamps = (rows || []).map(row => Date.parse(row?.feedUpdatedAt)).filter(Number.isFinite);
   return stamps.length ? new Date(Math.max(...stamps)).toISOString() : '';
 }
+export function stalePriceCount(rows) {
+  return (rows || []).filter(row => row?.stale===true || isStalePrice(row?.feedUpdatedAt)).length;
+}
+export function catalogFreshnessText(rows, language, formatStamp) {
+  const latest = latestFeedStamp(rows);
+  if (!latest) return '';
+  const when = formatStamp(new Date(latest));
+  const stale = stalePriceCount(rows);
+  const lead = language==='en' ? 'Latest price in the feed: '+when
+    : language==='fr' ? 'Prix le plus récent du flux : '+when
+    : language==='ar' ? 'أحدث سعر في التغذية: '+when
+    : 'Precio más reciente del feed: '+when;
+  if (!stale) return lead+'.';
+  const note = language==='en' ? stale+' prices in this list are older than 30 days.'
+    : language==='fr' ? stale+' prix de cette liste ont plus de 30 jours.'
+    : language==='ar' ? stale+' أسعار في هذه القائمة أقدم من 30 يوماً.'
+    : stale===1 ? '1 precio de esta lista tiene más de 30 días.' : stale+' precios de esta lista tienen más de 30 días.';
+  return lead+'. '+note;
+}
 export function historyState(points) {
   const rows = Array.isArray(points) ? points.filter(point => typeof point?.newPrice === 'number' && point.newPrice > 0 && point.date) : [];
   if (rows.length < 3) return {kind:'insufficient', points: rows};
@@ -615,8 +634,10 @@ function mount() {
   }
   function setNotice(next) {
     notice=next;
-    status.textContent=activeFilters() && (category?.value || retailer?.value) ?
+    const base=activeFilters() && (category?.value || retailer?.value) ?
       (countLabel(rows.length)+' · '+currencies[market.value]+'. '+t[7]) : notice;
+    const fresh=sourceRows.length ? catalogFreshnessText(sourceRows, language, date => clock.format(date)) : '';
+    status.textContent=fresh ? base+' '+fresh : base;
   }
   function displayArt(kind) {
     const decor=el('div','','catalog-art'); decor.dataset.kind=kind; decor.setAttribute('aria-hidden','true');
@@ -637,10 +658,10 @@ function mount() {
   }
   const retryCopy={es:'Reintentar',en:'Try again',fr:'Réessayer',ar:'إعادة المحاولة'};
   const sheetCopy={
-    es:{open:'Ver ficha',title:'Ficha del producto',store:'Tienda',market:'Mercado',stamp:'Actualizado',ref:'Precio de referencia',none:'Sin precio de referencia verificado',compare:'Comparación en este mercado',disclosure:'Publicidad · Algunos enlaces son de afiliado. La compra se completa en la tienda.',close:'Cerrar'},
-    en:{open:'View details',title:'Product details',store:'Store',market:'Market',stamp:'Updated',ref:'Reference price',none:'No verified reference price',compare:'Comparison in this market',disclosure:'Advertising · Some links are affiliate links. The purchase is completed at the store.',close:'Close'},
-    fr:{open:'Voir la fiche',title:'Fiche produit',store:'Boutique',market:'Marché',stamp:'Mis à jour',ref:'Prix de référence',none:'Aucun prix de référence vérifié',compare:'Comparaison sur ce marché',disclosure:'Publicité · Certains liens sont affiliés. L’achat se termine dans la boutique.',close:'Fermer'},
-    ar:{open:'عرض البطاقة',title:'بطاقة المنتج',store:'المتجر',market:'السوق',stamp:'تم التحديث',ref:'السعر المرجعي',none:'لا يوجد سعر مرجعي موثّق',compare:'المقارنة في هذا السوق',disclosure:'إعلان · بعض الروابط تابعة. تكتمل عملية الشراء في المتجر.',close:'إغلاق'}
+    es:{open:'Ver ficha',title:'Ficha del producto',store:'Tienda',market:'Mercado',stamp:'Fecha del precio en el feed',ref:'Precio de referencia',none:'Sin precio de referencia verificado',compare:'Comparación en este mercado',disclosure:'Publicidad · Algunos enlaces son de afiliado. La compra se completa en la tienda.',close:'Cerrar'},
+    en:{open:'View details',title:'Product details',store:'Store',market:'Market',stamp:'Price date in the feed',ref:'Reference price',none:'No verified reference price',compare:'Comparison in this market',disclosure:'Advertising · Some links are affiliate links. The purchase is completed at the store.',close:'Close'},
+    fr:{open:'Voir la fiche',title:'Fiche produit',store:'Boutique',market:'Marché',stamp:'Date du prix dans le flux',ref:'Prix de référence',none:'Aucun prix de référence vérifié',compare:'Comparaison sur ce marché',disclosure:'Publicité · Certains liens sont affiliés. L’achat se termine dans la boutique.',close:'Fermer'},
+    ar:{open:'عرض البطاقة',title:'بطاقة المنتج',store:'المتجر',market:'السوق',stamp:'تاريخ السعر في التغذية',ref:'السعر المرجعي',none:'لا يوجد سعر مرجعي موثّق',compare:'المقارنة في هذا السوق',disclosure:'إعلان · بعض الروابط تابعة. تكتمل عملية الشراء في المتجر.',close:'إغلاق'}
   };
   function showEmpty(message, options={}) {
     if(!empty) return;
@@ -820,10 +841,11 @@ function mount() {
     sheetBtn.addEventListener('click',()=>openProductSheet(row));
     const compareBtn=document.createElement('button');
     compareBtn.type='button';
-    compareBtn.className='catalog-compare';
+    compareBtn.className='card-compare';
     compareBtn.dataset.compareLink=row.link;
     compareBtn.setAttribute('aria-pressed','false');
-    compareBtn.textContent=language==='en'?'Compare':language==='fr'?'Comparer':language==='ar'?'قارن':'Comparar';
+    compareBtn.setAttribute('aria-label', language==='en'?'Compare':language==='fr'?'Comparer':language==='ar'?'قارن':'Comparar');
+    compareBtn.textContent='⇄';
     const art=displayArt(row.category||'other');
     let media=art;
     if(row.image) {
@@ -859,7 +881,7 @@ function mount() {
     } else body.append(el('p',t[4],'catalog-store'));
     const actions=document.createElement('div');
     actions.className='card-actions';
-    actions.append(cta, sheetBtn, compareBtn);
+    actions.append(cta, sheetBtn);
     body.append(actions);
     const fav=document.createElement('button');
     fav.type='button';
@@ -876,7 +898,7 @@ function mount() {
       if(result.limited) document.dispatchEvent(new CustomEvent('alvenook:notice', {detail:{kind:'fav-limit'}}));
       syncFavoriteUi();
     });
-    card.append(body, fav);
+    card.append(body, fav, compareBtn);
     return card;
   }
   function render(limit=12) {
@@ -943,7 +965,7 @@ function mount() {
       setSource(matchQuery(preview.rows,q));
       syncStockFilter();
       const snapshotStamp=latestFeedStamp(preview.rows);
-      previewLabel=previewT[0]+' '+clock.format(snapshotStamp ? new Date(snapshotStamp) : preview.stamp)+' · '+currencies[selected];
+      previewLabel=countLabel(sourceRows.length)+' · '+currencies[selected]+'. '+t[7];
       setNotice(sourceRows.length ? previewLabel : t[2]);
       section.setAttribute('aria-busy','false');
       render();

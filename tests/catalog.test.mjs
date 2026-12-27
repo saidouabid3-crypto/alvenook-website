@@ -200,6 +200,11 @@ test('keeps product ids and barcodes, matches barcode search, and never uses pag
   assert.equal(selectOffers([coded],'es','cafetera').length,0);
   assert.equal(parseStamp('2026-12-07 10:52:38')?.startsWith('2026-12-07'), true);
   assert.equal(latestFeedStamp([row]).startsWith('2026-12-07'), true);
+  const {catalogFreshnessText}=await import('../assets/catalog.mjs');
+  const freshness=catalogFreshnessText([{feedUpdatedAt:'2026-12-27T05:12:00.000Z'},{feedUpdatedAt:'2026-10-01T00:00:00.000Z', stale:true}], 'es', ()=>'27/12/26, 5:12');
+  assert.match(freshness, /Precio más reciente del feed: 27\/12\/26, 5:12/);
+  assert.match(freshness, /1 precio de esta lista tiene más de 30 días/);
+  assert.doesNotMatch(freshness, /Catálogo actualizado/);
   assert.equal(historyState([{date:'2026-12-24', newPrice:153.3}]).kind,'insufficient');
   assert.equal(historyState([{date:'2026-12-24', newPrice:153.3},{date:'2026-12-25', newPrice:153.3},{date:'2026-12-26', newPrice:153.3}]).kind,'flat');
 });
