@@ -8,7 +8,7 @@ import {
 import {
   COMPARE_LIMIT, assistantMatches, sortAssistant, recommendFromMatches, resultBadges,
   cheapestAboveBudget, typesFromRows, compareCompatibility, priceDelta, lowestComparablePrice,
-  comparisonDiffers, comparisonNameType, defaultComparisonName, inferProductType, productTypeLabel, parseAmount,
+  comparisonDiffers, comparisonNameType, defaultComparisonName, rowProductType, productTypeLabel, parseAmount,
   groupRecentByDay
 } from './shop.mjs';
 
@@ -47,6 +47,8 @@ const copy = {
     oneOnly:'Solo hay un producto que cumple estos criterios.', none:'No hay productos de este tipo dentro de tu presupuesto.',
     clearExtra:'Quitar filtros adicionales', changeBudget:'Cambiar presupuesto', seeCheapest:'Ver el más económico: {price}',
     partial:'Mostrando resultados parciales del catálogo.', retry:'Reintentar', loadFail:'No se pudo cargar el catálogo.',
+    catalogWait:'Cargando el catálogo completo. Los resultados aparecerán cuando esté listo.',
+    priceWatchNote:'Los cambios de precio se muestran solo en este dispositivo. No enviamos notificaciones.',
     compare:'Comparar', compareN:'Comparar ({n})', addAnother:'Añade otro producto', clear:'Borrar',
     compareTitle:'Comparar productos', saveCompare:'Guardar comparación', addProduct:'Añadir producto',
     diffsOnly:'Mostrar solo diferencias', notAvailable:'No disponible', withinBudget:'Dentro del presupuesto',
@@ -102,6 +104,8 @@ copy.en = {...copy.es,
   oneOnly:'Only one product matches these criteria.', none:'No products of this type are within your budget.',
   clearExtra:'Remove extra filters', changeBudget:'Change budget', seeCheapest:'See the cheapest: {price}',
   partial:'Showing partial catalog results.', retry:'Try again', loadFail:'The catalog could not be loaded.',
+  catalogWait:'Loading the full catalog. Results appear when it is ready.',
+  priceWatchNote:'Price changes are shown only on this device. We do not send notifications.',
   compare:'Compare', compareN:'Compare ({n})', addAnother:'Add another product', clear:'Clear',
   compareTitle:'Compare products', saveCompare:'Save comparison', addProduct:'Add product',
   diffsOnly:'Show differences only', notAvailable:'Not available', withinBudget:'Within budget',
@@ -156,6 +160,8 @@ copy.fr = {...copy.es,
   oneOnly:'Un seul produit correspond à ces critères.', none:'Aucun produit de ce type n’entre dans votre budget.',
   clearExtra:'Retirer les filtres supplémentaires', changeBudget:'Changer le budget', seeCheapest:'Voir le moins cher : {price}',
   partial:'Affichage de résultats partiels du catalogue.', retry:'Réessayer', loadFail:'Le catalogue n’a pas pu être chargé.',
+  catalogWait:'Chargement du catalogue complet. Les résultats apparaîtront lorsqu’il sera prêt.',
+  priceWatchNote:'Les changements de prix s’affichent uniquement sur cet appareil. Nous n’envoyons pas de notifications.',
   compare:'Comparer', compareN:'Comparer ({n})', addAnother:'Ajoutez un autre produit', clear:'Effacer',
   compareTitle:'Comparer les produits', saveCompare:'Enregistrer la comparaison', addProduct:'Ajouter un produit',
   diffsOnly:'Afficher uniquement les différences', notAvailable:'Non disponible', withinBudget:'Dans le budget',
@@ -210,6 +216,8 @@ copy.ar = {...copy.es,
   oneOnly:'هناك منتج واحد فقط يطابق هذه المعايير.', none:'لا توجد منتجات من هذا النوع ضمن ميزانيتك.',
   clearExtra:'إزالة عوامل التصفية الإضافية', changeBudget:'تغيير الميزانية', seeCheapest:'عرض الأرخص: {price}',
   partial:'عرض نتائج جزئية من الكتالوغ.', retry:'إعادة المحاولة', loadFail:'تعذّر تحميل الكتالوغ.',
+  catalogWait:'جارٍ تحميل الكتالوغ الكامل. ستظهر النتائج عندما يصبح جاهزاً.',
+  priceWatchNote:'تظهر تغيّرات السعر على هذا الجهاز فقط. لا نرسل إشعارات.',
   compare:'قارن', compareN:'قارن ({n})', addAnother:'أضف منتجاً آخر', clear:'مسح',
   compareTitle:'مقارنة المنتجات', saveCompare:'حفظ المقارنة', addProduct:'إضافة منتج',
   diffsOnly:'إظهار الاختلافات فقط', notAvailable:'غير متوفر', withinBudget:'ضمن الميزانية',
@@ -266,6 +274,7 @@ export function mountExperience(ctx) {
   const storage = ctx.storage;
   let catalog = {rows:[], partial:false, failed:false, loading:true};
   let assist = readAssistant(storage, ctx.getMarket()) || {query: ctx.getQuery() || '', productType:'', maxPrice:null, minPrice:null, store:'', inStockOnly:false, dealsOnly:false, priority:'price'};
+  if (assist.productType==='sunglasses' || assist.productType==='eyeglasses') assist.productType='glasses';
   let assistReady = Boolean(assist.productType || (assist.query||'').trim().length>=2) && assist.maxPrice;
   let showAllTypes = false;
   let mobileStep = 1;
@@ -279,6 +288,8 @@ export function mountExperience(ctx) {
   const announce = (text) => { live.textContent = text; };
 
   function money(n) { return formatPrice(n, currencies[ctx.getMarket()], ctx.language); }
+  function syncFavorites() { document.dispatchEvent(new CustomEvent('alvenook:favorites')); }
+  function catalogPending() { return catalog.loading===true || catalog.partial===true; }
   function currentRows() { return catalog.rows.length ? catalog.rows : ctx.getRows(); }
   function liveRow(saved) {
     return currentRows().find(row => row.link === saved.link) || null;
@@ -414,7 +425,8 @@ export function mountExperience(ctx) {
       lab.append(input, document.createTextNode(label));
       radios.append(lab);
     }
-    const go = el('button', countLabel(assistantMatches(currentRows(), {...assist, query:q.value, maxPrice: parseAmount(budget.value) || assist.maxPrice}).length, t.seeN), 'assist-go');
+    const go = el('button', catalogPending() ? t.catalogWait : countLabel(assistantMatches(currentRows(), {...assist, query:q.value, maxPrice: parseAmount(budget.value) || assist.maxPrice}).length, t.seeN), 'assist-go');
+    go.disabled = catalogPending();
     go.type = 'submit';
     side.append(el('h3', t.step1), qLabel, typeGrid, el('h3', t.step2), budgetLabel, chips, note, details, el('h3', t.step3), radios, err, go);
     side.addEventListener('submit', event => {
@@ -436,6 +448,8 @@ export function mountExperience(ctx) {
     const results = el('div','','assist-results');
     if (catalog.failed) {
       results.append(el('p', t.loadFail), retryBtn());
+    } else if (catalogPending()) {
+      results.append(el('p', t.catalogWait, 'assist-empty'));
     } else if (!assistReady) {
       results.append(el('p', t.pickFirst, 'assist-empty'));
     } else {
@@ -466,7 +480,7 @@ export function mountExperience(ctx) {
         }
       } else {
         if (matches.length===1) results.append(el('p', t.oneOnly, 'assist-note'));
-        const sameType = matches.length>=2 && matches.slice(0,3).every(row => (row.productType||inferProductType(row))===(matches[0].productType||inferProductType(matches[0])));
+        const sameType = matches.length>=2 && matches.slice(0,3).every(row => rowProductType(row)===rowProductType(matches[0]));
         if (sameType) {
           const cmp = el('button', t.compareFirst, 'assist-go');
           cmp.type='button';
@@ -536,6 +550,7 @@ export function mountExperience(ctx) {
       const result = toggleFavoriteState(storage, {...row, market: ctx.getMarket(), currency: currencies[ctx.getMarket()]});
       if (result.limited) announce(t.favLimit);
       syncFav();
+      syncFavorites();
     });
     media.append(photo, fav);
     card.append(media);
@@ -567,7 +582,7 @@ export function mountExperience(ctx) {
 
   function addCompare(row, opts={}) {
     const current = readActiveCompare(storage, ctx.getMarket());
-    const next = {...row, market: ctx.getMarket(), productType: row.productType || inferProductType(row)};
+    const next = {...row, market: ctx.getMarket(), productType: rowProductType(row)};
     const check = compareCompatibility(current, next);
     if (check.reason==='already') return;
     if (check.reason==='limit') { announce(t.limitCompare); alert(t.limitCompare); return; }
@@ -595,9 +610,11 @@ export function mountExperience(ctx) {
   function renderBar() {
     const bar = document.querySelector('[data-compare-bar]');
     const items = readActiveCompare(storage, ctx.getMarket());
-    const onCompare = location.hash.replace('#','')==='comparar';
-    document.body.classList.toggle('has-compare-bar', items.length>0 && !onCompare);
-    bar.hidden = !items.length || onCompare;
+    const hash = location.hash.replace('#','');
+    const onCompare = hash==='comparar';
+    const onAccount = hash==='mi-cuenta' || hash.startsWith('mi-cuenta/');
+    document.body.classList.toggle('has-compare-bar', items.length>0 && !onCompare && !onAccount);
+    bar.hidden = !items.length || onCompare || onAccount;
     bar.replaceChildren();
     if (!items.length) return;
     const slots = el('div','','compare-slots');
@@ -653,7 +670,7 @@ export function mountExperience(ctx) {
       [t.discount, items.map(row => row.discount ? row.discount+'%' : t.notAvailable)],
       [t.store, items.map(row => row.store || t.notAvailable)],
       [t.brand, items.map(row => row.brand || t.notAvailable)],
-      [t.type, items.map(row => productTypeLabel(row.productType || inferProductType(row), ctx.language))],
+      [t.type, items.map(row => productTypeLabel(rowProductType(row), ctx.language))],
       [t.availability, items.map(row => row.inStock===true ? t.inStock : row.inStock===false ? t.outStock : t.availabilityUnknown)],
       [t.updated, items.map(row => row.feedUpdatedAt ? new Date(row.feedUpdatedAt).toLocaleString(ctx.language) : t.notAvailable)],
       [t.size, items.map(row => row.size || t.notAvailable)]
@@ -754,17 +771,30 @@ export function mountExperience(ctx) {
   }
 
   function suggestionRows() {
-    const picked = [];
-    const seen = new Set();
+    const blocked = new Set(['underwear', 'sleepmasks', 'other', 'clothing', 'bedding']);
+    const preferred = ['laptops', 'glasses', 'phones', 'headphones', 'camping', 'bicycles', 'kitchen', 'beauty', 'wine', 'knives'];
     const ranked = currentRows()
-      .filter(row => row.image && row.price && !row.stale)
-      .sort((a, b) => Number(Boolean(b.discount)) - Number(Boolean(a.discount)) || (a.price - b.price));
-    for (const row of ranked) {
-      const type = row.productType || inferProductType(row);
-      if (seen.has(type)) continue;
-      seen.add(type);
-      picked.push(row);
-      if (picked.length===4) break;
+      .filter(row => row.image && row.price && !row.stale && !blocked.has(rowProductType(row)) && !/silksilky/i.test(row.store) && !/seda|silk|camis[oó]n|nightgown|underwear|sue[nñ]o|sleep/i.test(row.name))
+      .sort((a, b) => {
+        const fresh = Number(Boolean(b.feedUpdatedAt)) - Number(Boolean(a.feedUpdatedAt));
+        const pref = preferred.indexOf(rowProductType(a)) - preferred.indexOf(rowProductType(b));
+        const aPref = preferred.includes(rowProductType(a)) ? 0 : 1;
+        const bPref = preferred.includes(rowProductType(b)) ? 0 : 1;
+        return aPref - bPref || fresh || (Date.parse(b.feedUpdatedAt||0) - Date.parse(a.feedUpdatedAt||0)) || pref;
+      });
+    const picked = [];
+    const seenType = new Set();
+    const seenStore = new Set();
+    for (const pass of [true, false]) {
+      for (const row of ranked) {
+        const type = rowProductType(row);
+        if (seenType.has(type)) continue;
+        if (pass && seenStore.has(row.store)) continue;
+        seenType.add(type);
+        seenStore.add(row.store);
+        picked.push(row);
+        if (picked.length===4) return picked;
+      }
     }
     return picked;
   }
@@ -785,6 +815,7 @@ export function mountExperience(ctx) {
     if (favs.length || recent.length || saved.length) {
       const stats = el('div','','account-stats');
       for (const [n, label, href] of [[favs.length, t.favorites, '#mi-cuenta/favoritos'], [recent.length, t.recent, '#mi-cuenta/vistos'], [saved.length, t.comparisons, '#mi-cuenta/comparaciones']]) {
+        if (!n) continue;
         const a = document.createElement('a'); a.href=href; a.append(el('strong', String(n)), el('span', label)); stats.append(a);
       }
       main.append(stats);
@@ -792,7 +823,7 @@ export function mountExperience(ctx) {
     const last = readAssistant(storage, ctx.getMarket());
     if (last && (last.productType || last.query) && last.maxPrice) {
       const card = el('div','','assist-rec');
-      card.append(el('h3', t.continueSearch), el('p', [last.query, last.productType && productTypeLabel(last.productType, ctx.language), money(last.maxPrice)].filter(Boolean).join(' · ')));
+      card.append(el('h3', t.continueSearch), el('p', [last.query, last.productType && productTypeLabel(last.productType==='sunglasses'||last.productType==='eyeglasses'?'glasses':last.productType, ctx.language), money(last.maxPrice)].filter(Boolean).join(' · ')));
       const go = el('button', t.continueBtn, 'assist-go'); go.type='button';
       go.addEventListener('click', () => { assist={...last}; assistReady=true; location.hash='asistente'; renderAssist(); });
       card.append(go); main.append(card);
@@ -833,7 +864,7 @@ export function mountExperience(ctx) {
   function savedCard(saved, kind) {
     const live = liveRow(saved);
     const row = live || saved;
-    const card = el('article','','saved-row');
+    const card = el('article','','saved-row saved-card');
     const media = el('button','','saved-media');
     media.type = 'button';
     media.setAttribute('aria-label', row.name);
@@ -847,11 +878,11 @@ export function mountExperience(ctx) {
     name.addEventListener('click', () => ctx.openProductSheet(row));
     body.append(name);
     body.append(el('p', row.store, 'assist-store'));
-    if (row.price) body.append(el('span', t.currentPrice, 'assist-note'));
-    if (saved.price) body.append(el('p', fill(kind==='recent' ? t.viewedAt : t.savedAt, {price: money(saved.price)}), 'saved-meta'));
-    if (kind==='fav' && live && saved.price) {
+    const changed = Boolean(live && saved.price && live.price && live.price!==saved.price);
+    if (changed) body.append(el('p', fill(kind==='recent' ? t.viewedAt : t.savedAt, {price: money(saved.price)}), 'saved-meta'));
+    if (kind==='fav' && changed && saved.watch) {
       const delta = priceDelta(saved.price, live.price);
-      if (delta && delta.direction!=='same' && saved.watch) body.append(el('p', fill(delta.direction==='down'?t.dropped:t.risen, {amount: money(delta.amount)}), delta.direction==='down'?'fav-drop':'assist-note'));
+      if (delta && delta.direction!=='same') body.append(el('p', fill(delta.direction==='down'?t.dropped:t.risen, {amount: money(delta.amount)}), delta.direction==='down'?'fav-drop':'assist-note'));
     }
     if (kind==='fav') {
       const watch = document.createElement('label');
@@ -859,7 +890,7 @@ export function mountExperience(ctx) {
       const input = document.createElement('input'); input.type='checkbox'; input.checked=saved.watch===true;
       input.addEventListener('change', () => { setFavoriteWatch(storage, saved.link, input.checked); renderAccount(); });
       watch.append(input, document.createTextNode(' '+t.watch));
-      body.append(watch, el('p', t.noNotify, 'assist-note'));
+      body.append(watch);
     }
     const actions = el('div','','saved-actions');
     const store = document.createElement('a');
@@ -875,6 +906,7 @@ export function mountExperience(ctx) {
       remove.addEventListener('click', () => {
         undoFav = saved;
         removeFavorite(storage, saved.link);
+        syncFavorites();
         renderAccount();
         announce(t.removed);
         setTimeout(() => { if (undoFav?.link===saved.link) undoFav=null; }, 6000);
@@ -890,6 +922,7 @@ export function mountExperience(ctx) {
     let favs = marketRows(readFavorites(storage));
     if (!preview) {
       const tools = el('div','','account-tools');
+      main.append(el('p', t.priceWatchNote, 'assist-note'));
       const search = document.createElement('input'); search.type='search'; search.placeholder=t.searchFav;
       const sort = document.createElement('select');
       sort.append(new Option(t.recentSort,'recent'), new Option(t.priceAsc,'price-asc'), new Option(t.priceDesc,'price-desc'));
@@ -909,7 +942,7 @@ export function mountExperience(ctx) {
       const bar = el('div','','undo-bar');
       bar.append(el('span', t.removed));
       const undo = el('button', t.undo); undo.type='button';
-      undo.addEventListener('click', () => { toggleFavoriteState(storage, undoFav); undoFav=null; renderAccount(); });
+      undo.addEventListener('click', () => { toggleFavoriteState(storage, undoFav); syncFavorites(); undoFav=null; renderAccount(); });
       bar.append(undo); main.append(bar);
     }
   }

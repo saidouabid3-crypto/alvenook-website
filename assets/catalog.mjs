@@ -347,6 +347,84 @@ async function loadSnapshot(market, query, signal) {
   const response = await fetch(url,{signal,credentials:'omit'});
   return response.ok ? readSnapshot(await response.json(),market,query) : null;
 }
+function expandIndexRow(item) {
+  if (!item || typeof item!=='object') return null;
+  const name=typeof item.n==='string'?item.n:item.name;
+  const store=typeof item.s==='string'?item.s:item.store;
+  const link=cleanLink(typeof item.l==='string'?item.l:item.link);
+  if (typeof name!=='string' || typeof store!=='string' || !name || !store || name.length>280 || store.length>100 || !link) return null;
+  const row={name, store, link};
+  const image=cleanImage(typeof item.i==='string'?item.i:item.image);
+  const price=cleanPrice(typeof item.p==='number'?item.p:item.price);
+  if (image) row.image=image;
+  if (price) {
+    row.price=price;
+    if (item.a===1 || item.approx===true) row.approx=true;
+    const oldPrice=catalogOldPrice({oldPrice:typeof item.o==='number'?item.o:item.oldPrice, priceScale:'major'}, price);
+    if (oldPrice) {
+      row.oldPrice=oldPrice;
+      const discount=catalogDiscount(price, oldPrice);
+      if (discount) row.discount=discount;
+    }
+  }
+  const brand=typeof item.b==='string'?item.b:item.brand;
+  if (typeof brand==='string' && brand.trim()) row.brand=brand.trim().slice(0,80);
+  if (typeof item.id==='string' && item.id.trim()) row.id=item.id.trim().slice(0,120);
+  const ean=barcodeDigits(item.e||item.ean);
+  const gtin=barcodeDigits(item.g||item.gtin);
+  if (ean) row.ean=ean;
+  if (gtin) row.gtin=gtin;
+  const category=typeof item.c==='string'?item.c:item.category;
+  if (category && category!=='other') row.category=category;
+  const categoryName=typeof item.cn==='string'?item.cn:item.categoryName;
+  if (typeof categoryName==='string' && categoryName.trim()) row.categoryName=categoryName.trim().slice(0,180);
+  const stamp=parseStamp(typeof item.u==='string'?item.u:item.feedUpdatedAt);
+  if (stamp) row.feedUpdatedAt=stamp;
+  if (item.x===1 || item.stale===true || isStalePrice(row.feedUpdatedAt)) row.stale=true;
+  if (item.k===1 || item.inStock===true) row.inStock=true;
+  if (item.k===0 || item.inStock===false) row.inStock=false;
+  if (item.f===1 || item.confirmed===true) row.confirmed=true;
+  const size=typeof item.z==='string'?item.z:item.size;
+  if (typeof size==='string' && size.trim()) row.size=size.trim().slice(0,40);
+  row.productType=inferProductType(row);
+  return row;
+}
+export function readCatalogIndex(data, market) {
+  if (!Object.hasOwn(currencies,market) || data?.schema!==2 || data.market!==market || data.currency!==currencies[market] || !Array.isArray(data.listings) || !data.listings.length || data.listings.length>20000) return null;
+  const stamp=Date.parse(data.capturedAt);
+  if (!Number.isFinite(stamp)) return null;
+  const rows=data.listings.map(expandIndexRow).filter(Boolean);
+  return rows.length ? {stamp, rows, capturedAt:data.capturedAt} : null;
+}
+const indexMemory=new Map();
+async function loadCatalogIndex(market, signal) {
+  if (!Object.hasOwn(currencies,market)) return null;
+  if (indexMemory.has(market)) return indexMemory.get(market);
+  const url=new URL('./catalog-index/'+market+'.json', import.meta.url);
+  let data=null;
+  try {
+    if (typeof caches!=='undefined') {
+      const cache=await caches.open('alvenook-catalog-index-v2');
+      const cached=await cache.match(url.href);
+      if (cached) data=await cached.json();
+      const refresh=fetch(url,{credentials:'omit'}).then(async response=>{
+        if (!response.ok) return null;
+        await cache.put(url.href, response.clone());
+        return response.json();
+      }).catch(()=>null);
+      if (!data) data=await refresh;
+      else refresh.catch(()=>{});
+    }
+  } catch {}
+  if (!data) {
+    const response=await fetch(url,{signal,credentials:'omit'});
+    if (!response.ok) return null;
+    data=await response.json();
+  }
+  const parsed=readCatalogIndex(data, market);
+  if (parsed) indexMemory.set(market, parsed);
+  return parsed;
+}
 function mount() {
   const form=document.querySelector('[data-catalog-form]');
   if (!form) return;
@@ -423,7 +501,7 @@ function mount() {
   const params = new URLSearchParams(location.search);
   if (Object.hasOwn(currencies,params.get('market'))) market.value=params.get('market');
   input.value=(params.get('q')||'').slice(0,100);
-  let pending, sequence=0, shown=0, rows=[], sourceRows=[], notice='', loadedProducts=null, fallbackRows=null, loadedMarket='', instantTimer=0;
+  let pending, sequence=0, shown=0, rows=[], sourceRows=[], notice='', loadedProducts=null, loadedListings=null, fallbackRows=null, loadedMarket='', instantTimer=0, catalogLoading=false;
   const matchQuery=(list,q)=>{
     const barcode=barcodeDigits(q);
     if(barcode) return list.filter(row=>barcodesMatch(barcode, row));
@@ -692,7 +770,7 @@ function mount() {
   function publishCatalog(extra={}) {
     document.dispatchEvent(new CustomEvent('alvenook:catalog', {detail:{
       rows: sourceRows, market: market.value, language, partial: extra.partial===true,
-      failed: extra.failed===true, loading: extra.loading===true, stamp: feedStamp
+      failed: extra.failed===true, loading: extra.loading===true || catalogLoading, stamp: feedStamp
     }}));
   }
   function openProductSheet(row) {
@@ -914,6 +992,14 @@ function mount() {
   }
   function applyLocalQuery() {
     const q=input.value.trim();
+    if(loadedListings && loadedMarket===market.value) {
+      list.replaceChildren();shown=0;
+      setSource(matchQuery(loadedListings,q));
+      const fullText=countLabel(sourceRows.length)+' · '+currencies[market.value]+'. '+t[7];
+      setNotice(sourceRows.length ? fullText : t[2]);
+      render();
+      return true;
+    }
     if(loadedProducts && loadedMarket===market.value) {
       list.replaceChildren();shown=0;
       setSource(selectOffers(loadedProducts,market.value,q));
@@ -948,7 +1034,9 @@ function mount() {
     if(minDiscountInput) minDiscountInput.value='';
     if(stockOnly) stockOnly.checked=false;
     for(const inputBand of priceInputs) inputBand.checked=inputBand.value==='';
-    shown=0;livePrices.clear();setSource([]);fallbackRows=null;loadedProducts=null;setNotice(t[0]);showSkeletons();syncPills();syncStockFilter();
+    catalogLoading=true;
+    shown=0;livePrices.clear();setSource([]);fallbackRows=null;loadedProducts=null;loadedListings=null;setNotice(t[0]);showSkeletons();syncPills();syncStockFilter();
+    publishCatalog({loading:true});
     if(scroll) {
       const currentURL=new URL(location.href);
       currentURL.searchParams.set('market',selected);
@@ -957,54 +1045,69 @@ function mount() {
       history.replaceState(null,'',currentURL);
     }
     if(scroll) section.scrollIntoView({block:'start'});
-    let gotLive=false, previewLabel='';
-    const showPreview=loadSnapshot(selected,'',current.signal).then(preview=>{
-      if(id!==sequence || gotLive || !preview) return;
-      fallbackRows=preview.rows; loadedMarket=selected;
-      feedStamp=latestFeedStamp(preview.rows) ? clock.format(new Date(latestFeedStamp(preview.rows))) : clock.format(preview.stamp);
-      setSource(matchQuery(preview.rows,q));
+    let previewLabel='';
+    const applyListings=(listings, stamp)=>{
+      loadedListings=listings; loadedProducts=null; fallbackRows=null; loadedMarket=selected;
+      const latest=latestFeedStamp(listings);
+      feedStamp=latest ? clock.format(new Date(latest)) : (stamp ? clock.format(new Date(stamp)) : '');
+      list.replaceChildren(); shown=0;
+      setSource(matchQuery(listings,q));
       syncStockFilter();
-      const snapshotStamp=latestFeedStamp(preview.rows);
-      previewLabel=countLabel(sourceRows.length)+' · '+currencies[selected]+'. '+t[7];
-      setNotice(sourceRows.length ? previewLabel : t[2]);
+      const fullText=countLabel(sourceRows.length)+' · '+currencies[selected]+'. '+t[7];
+      previewLabel=fullText;
+      setNotice(sourceRows.length ? fullText : t[2]);
       section.setAttribute('aria-busy','false');
       render();
-    }).catch(()=>{});
+      catalogLoading=false;
+      publishCatalog({loading:false, partial:false});
+    };
     try {
+      const index=await loadCatalogIndex(selected, current.signal);
+      if(id!==sequence) return;
+      if(index) {
+        applyListings(index.rows, index.stamp);
+        loadMarket(selected, current.signal).then(result=>{
+          if(id!==sequence || result.partial || !result.products.length) return;
+          caches.set(selected, {...result, time:Date.now()});
+          const live=selectOffers(result.products, selected, '');
+          if(!live.length) return;
+          loadedListings=live; loadedProducts=null; loadedMarket=selected;
+          const latest=latestFeedStamp(live);
+          feedStamp=latest ? clock.format(new Date(latest)) : feedStamp;
+          setSource(matchQuery(live, input.value.trim()));
+          setNotice(sourceRows.length ? countLabel(sourceRows.length)+' · '+currencies[selected]+'. '+t[7] : t[2]);
+          publishCatalog({loading:false, partial:false});
+        }).catch(()=>{});
+        return;
+      }
+      const showPreview=loadSnapshot(selected,'',current.signal).then(preview=>{
+        if(id!==sequence || loadedListings || !preview) return;
+        fallbackRows=preview.rows; loadedMarket=selected;
+        feedStamp=latestFeedStamp(preview.rows) ? clock.format(new Date(latestFeedStamp(preview.rows))) : clock.format(preview.stamp);
+        setSource(matchQuery(preview.rows,q));
+        previewLabel=countLabel(sourceRows.length)+' · '+currencies[selected]+'. '+t[7];
+        setNotice(sourceRows.length ? previewLabel : t[2]);
+        publishCatalog({loading:true, partial:true});
+        render();
+      }).catch(()=>{});
       let entry=caches.get(selected);
       if(!entry || Date.now()-entry.time>120000) {
-        let lastLivePaint=0;
-        const applyLive=(products, loadingMore)=>{
-          if(id!==sequence) return;
-          gotLive=true;
-          loadedProducts=products; fallbackRows=null; loadedMarket=selected;
-          if(loadingMore && sourceRows.length && Date.now()-lastLivePaint<1500) return;
-          lastLivePaint=Date.now();
-          feedStamp=latestFeedStamp(selectOffers(products,selected,q)) ? clock.format(new Date(latestFeedStamp(selectOffers(products,selected,q)))) : '';
-          syncStockFilter();
-          if(previewLabel) {
-            list.replaceChildren(); shown=0; previewLabel='';
-          }
-          const keepCards=shown>0 && list.children.length>0 && !activeFilters();
-          if(!keepCards) {
-            if(activeFilters()) {list.replaceChildren();shown=0;}
-            setSource(selectOffers(products,selected,q));
-            render();
-          } else {
-            setSource(selectOffers(products,selected,q));
-          }
-          if (rows.length) {
-            section.setAttribute('aria-busy', loadingMore ? 'true' : 'false');
-            setNotice(countLabel(sourceRows.length)+' · '+currencies[selected]+'. '+(loadingMore ? t[0] : t[7]));
-          }
-        };
-        const result=await loadMarket(selected,current.signal,products=>applyLive(products, true), fetch, products=>applyLive(products, true));
+        const result=await loadMarket(selected,current.signal);
         entry={...result,time:Date.now()};
         if(!entry.partial && id===sequence) caches.set(selected,entry);
       }
       if(id!==sequence) return;
-      gotLive=true;
-      loadedProducts=entry.products; fallbackRows=null; loadedMarket=selected;
+      if(entry.partial) {
+        await showPreview;
+        if(id!==sequence) return;
+        feedFailed=!fallbackRows;
+        setNotice(fallbackRows ? (sourceRows.length ? previewLabel : t[2]) : partialText);
+        catalogLoading=false;
+        publishCatalog({failed:!fallbackRows, partial:true, loading:false});
+        if(!rows.length) { list.replaceChildren(); showEmpty(fallbackRows ? t[2] : partialText, {retry:true}); }
+        return;
+      }
+      loadedProducts=entry.products; loadedListings=null; fallbackRows=null; loadedMarket=selected;
       feedStamp=latestFeedStamp(selectOffers(entry.products,selected,q)) ? clock.format(new Date(latestFeedStamp(selectOffers(entry.products,selected,q)))) : '';
       if(activeFilters()) {list.replaceChildren();shown=0;}
       setSource(selectOffers(entry.products,selected,q));
@@ -1014,18 +1117,20 @@ function mount() {
       }
       syncStockFilter();
       const fullText=countLabel(sourceRows.length)+' · '+currencies[selected]+'. '+t[7];
-      setNotice(sourceRows.length ? (entry.partial ? fullText+' '+partialText : fullText) : (entry.partial ? partialText : t[2]));
+      setNotice(sourceRows.length ? fullText : t[2]);
+      catalogLoading=false;
+      publishCatalog({loading:false, partial:false});
       render(Math.max(0,12-shown));
     } catch {
-      await showPreview;
-      if(id===sequence) {
+      if(id===sequence && !loadedListings) {
         feedFailed=!fallbackRows;
         setNotice(fallbackRows ? (sourceRows.length ? previewLabel : t[2]) : t[1]);
-        publishCatalog({failed:!fallbackRows, partial:Boolean(fallbackRows)});
+        catalogLoading=false;
+        publishCatalog({failed:!fallbackRows, partial:Boolean(fallbackRows), loading:false});
         if(!rows.length) { list.replaceChildren(); showEmpty(fallbackRows ? t[2] : t[1], {retry:!fallbackRows}); }
       }
     }
-    finally { clearTimeout(timeout);if(id===sequence)section.setAttribute('aria-busy','false'); }
+    finally { clearTimeout(timeout);if(id===sequence){ catalogLoading=false; section.setAttribute('aria-busy','false'); } }
   }
   function refreshView() {
     list.replaceChildren();shown=0;chooseRows();setNotice(notice);syncPills();syncClear();renderSidebar();renderDeals();renderHero();renderFilterChips();render();
@@ -1192,6 +1297,8 @@ function mount() {
     formatMarket:()=>market.value==='us'?'US · USD':'ES · EUR'
   });
   renderPartnerAds();
+  syncFavoriteUi();
+  document.addEventListener('alvenook:favorites', () => syncFavoriteUi());
   search(false);
 }
 
@@ -1436,5 +1543,6 @@ function mountAccountUi() {
   document.addEventListener('keydown',event=>{ if(event.key==='Escape' && !drawer.hidden) close(); });
   fillForm();
   syncFavoriteUi();
+  document.addEventListener('alvenook:favorites', () => syncFavoriteUi());
 }
 if (typeof document !== 'undefined') mount();

@@ -70,6 +70,19 @@ test('does not request more pages for small catalogs and rejects a mismatched re
   assert.equal(n,1);
   await assert.rejects(loadMarket('us',new AbortController().signal,()=>{},request),/bad catalog/);
 });
+test('full catalog index expands compact listings and rejects the wrong market',async()=>{
+  const {readCatalogIndex}=await import('../assets/catalog.mjs');
+  const index={schema:2,market:'es',currency:'EUR',capturedAt:'2026-12-27T10:00:00.000Z',listings:[
+    {n:'OPPO Reno 13 Pro',s:'OPPO',l:'https://example.com/reno',i:'https://cdn.example.com/a.png',p:599,a:1,b:'OPPO'}
+  ]};
+  const rows=readCatalogIndex(index,'es')?.rows;
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].name,'OPPO Reno 13 Pro');
+  assert.equal(rows[0].price,599);
+  assert.equal(rows[0].approx,true);
+  assert.equal(readCatalogIndex(index,'us'),null);
+  assert.equal(readCatalogIndex({...index,schema:1},'es'),null);
+});
 test('catalog preview is market-isolated, time-bounded, and keeps only a valid image and price',async()=>{
   const {readSnapshot}=await import('../assets/catalog.mjs');
   const now=Date.parse('2026-12-11T13:00:00Z');
@@ -224,7 +237,7 @@ test('mixed comparison names do not claim a single product type',async()=>{
     {name:'VEVOR Red de Rebote', productType:'other'}
   ]);
   assert.equal(type,'other');
-  assert.match(defaultComparisonName(type,'es', new Date('2026-12-27')), /Otros productos/);
+  assert.match(defaultComparisonName(type,'es', new Date('2026-12-27')), /Otros/);
 });
 test('portable accessories are not classified as laptops',async()=>{
   const {inferProductType}=await import('../assets/shop.mjs');

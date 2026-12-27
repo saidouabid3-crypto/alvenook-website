@@ -9,38 +9,41 @@ export const FAVORITE_LIMIT = 80;
 
 export const productTypeCopy = {
   es: {
-    sunglasses:'Gafas de sol', eyeglasses:'Gafas', chargers:'Cargadores', powerbanks:'Baterías externas',
-    bicycles:'Bicicletas', laptops:'Portátiles', computers:'Ordenadores', knives:'Cuchillos y navajas',
-    sleepmasks:'Antifaces', wine:'Vino', underwear:'Ropa interior', waterfilters:'Filtros de agua',
-    camping:'Camping', belts:'Cinturones', sleeves:'Fundas de portátil', phones:'Móviles',
-    headphones:'Auriculares', shoes:'Calzado', furniture:'Muebles', beauty:'Belleza', other:'Otros productos'
+    glasses:'Gafas', chargers:'Cargadores', powerbanks:'Baterías',
+    bicycles:'Bicis', laptops:'Portátiles', computers:'Ordenadores', knives:'Cuchillos',
+    sleepmasks:'Antifaces', wine:'Vino', spirits:'Licores', underwear:'Ropa interior', waterfilters:'Filtros',
+    camping:'Camping', belts:'Cinturones', sleeves:'Fundas', phones:'Móviles',
+    headphones:'Auriculares', shoes:'Calzado', furniture:'Muebles', beauty:'Belleza',
+    bedding:'Cama', clothing:'Ropa', kitchen:'Cocina', other:'Otros'
   },
   en: {
-    sunglasses:'Sunglasses', eyeglasses:'Glasses', chargers:'Chargers', powerbanks:'Power banks',
-    bicycles:'Bicycles', laptops:'Laptops', computers:'Computers', knives:'Knives',
-    sleepmasks:'Sleep masks', wine:'Wine', underwear:'Underwear', waterfilters:'Water filters',
-    camping:'Camping', belts:'Belts', sleeves:'Laptop sleeves', phones:'Phones',
-    headphones:'Headphones', shoes:'Shoes', furniture:'Furniture', beauty:'Beauty', other:'Other products'
+    glasses:'Glasses', chargers:'Chargers', powerbanks:'Batteries',
+    bicycles:'Bikes', laptops:'Laptops', computers:'Computers', knives:'Knives',
+    sleepmasks:'Sleep masks', wine:'Wine', spirits:'Spirits', underwear:'Underwear', waterfilters:'Filters',
+    camping:'Camping', belts:'Belts', sleeves:'Sleeves', phones:'Phones',
+    headphones:'Headphones', shoes:'Shoes', furniture:'Furniture', beauty:'Beauty',
+    bedding:'Bedding', clothing:'Clothing', kitchen:'Kitchen', other:'Other'
   },
   fr: {
-    sunglasses:'Lunettes de soleil', eyeglasses:'Lunettes', chargers:'Chargeurs', powerbanks:'Batteries externes',
-    bicycles:'Vélos', laptops:'Ordinateurs portables', computers:'Ordinateurs', knives:'Couteaux',
-    sleepmasks:'Masques de nuit', wine:'Vin', underwear:'Sous-vêtements', waterfilters:'Filtres à eau',
-    camping:'Camping', belts:'Ceintures', sleeves:'Housses d’ordinateur', phones:'Téléphones',
-    headphones:'Écouteurs', shoes:'Chaussures', furniture:'Meubles', beauty:'Beauté', other:'Autres produits'
+    glasses:'Lunettes', chargers:'Chargeurs', powerbanks:'Batteries',
+    bicycles:'Vélos', laptops:'Portables', computers:'Ordinateurs', knives:'Couteaux',
+    sleepmasks:'Masques', wine:'Vin', spirits:'Spiritueux', underwear:'Lingerie', waterfilters:'Filtres',
+    camping:'Camping', belts:'Ceintures', sleeves:'Housses', phones:'Téléphones',
+    headphones:'Écouteurs', shoes:'Chaussures', furniture:'Meubles', beauty:'Beauté',
+    bedding:'Literie', clothing:'Vêtements', kitchen:'Cuisine', other:'Autres'
   },
   ar: {
-    sunglasses:'نظارات شمسية', eyeglasses:'نظارات', chargers:'شواحن', powerbanks:'بطاريات محمولة',
-    bicycles:'دراجات', laptops:'حواسيب محمولة', computers:'حواسيب', knives:'سكاكين',
-    sleepmasks:'أقنعة نوم', wine:'نبيذ', underwear:'ملابس داخلية', waterfilters:'فلاتر ماء',
-    camping:'تخييم', belts:'أحزمة', sleeves:'حقائب حاسوب', phones:'هواتف',
-    headphones:'سماعات', shoes:'أحذية', furniture:'أثاث', beauty:'جمال', other:'منتجات أخرى'
+    glasses:'نظارات', chargers:'شواحن', powerbanks:'بطاريات',
+    bicycles:'دراجات', laptops:'محمول', computers:'حواسيب', knives:'سكاكين',
+    sleepmasks:'أقنعة', wine:'نبيذ', spirits:'مشروبات', underwear:'داخلية', waterfilters:'فلاتر',
+    camping:'تخييم', belts:'أحزمة', sleeves:'حقائب', phones:'هواتف',
+    headphones:'سماعات', shoes:'أحذية', furniture:'أثاث', beauty:'جمال',
+    bedding:'أسرّة', clothing:'ملابس', kitchen:'مطبخ', other:'أخرى'
   }
 };
 
 const TYPE_RULES = [
-  ['sunglasses', /sunglasses|gafas de sol|lunettes de soleil/],
-  ['eyeglasses', /eyeglasses|vision care|\bgafas\b|\bglasses\b|lunettes(?! de soleil)/],
+  ['glasses', /sunglasses|gafas de sol|lunettes de soleil|eyeglasses|vision care|\bgafas\b|\bglasses\b|\blunettes\b/],
   ['powerbanks', /power ?bank|batterie externe|bateria externa|batería externa/],
   ['chargers', /chargers?|chargeur|cargador|supervooc|adapter|adaptador/],
   ['bicycles', /bicycles?|cityrad|trekkingrad|\bbike\b|bicicleta|\be-?bike/],
@@ -49,16 +52,20 @@ const TYPE_RULES = [
   ['knives', /cuchillo|navaja|\bknife\b|cuchillas/],
   ['sleepmasks', /antifaz|eye masks?|sleeping aids|masque de nuit/],
   ['wine', /\bvino\b|\bwine\b|\bvin\b/],
+  ['spirits', /licor|licores|whisky|whiskey|vodka|ginebra|\bgin\b|\bron\b|\brum\b|tequila|cognac|brandy|spirits|alcohol de alta/],
   ['underwear', /underwear|ropa interior|sous-vetement|braga/],
   ['waterfilters', /water filters?|water dispensing|filtro de agua|osmosis/],
   ['camping', /camping|senderismo|colchoneta/],
   ['belts', /cinturones|\bbelts?\b|ceintures?/],
-  ['phones', /smartphone|\bmovil\b|\bmóvil\b|\bphone\b|iphone|galaxy/],
+  ['phones', /smartphone|telefonos? moviles?|\bmoviles?\b|\bphones?\b|iphone|galaxy/],
   ['headphones', /auricular|headphones?|earbuds?|airpods|ecouteur/],
   ['shoes', /zapatillas?|sneakers?|chaussures?|\bshoes?\b/],
   ['furniture', /muebles?|furniture|sofa|patio furniture/],
   ['beauty', /beauty|belleza|serum|sérum|perfume|contact lenses/],
-  ['computers', /computers?|ordenadores(?! portatiles)|desktop/]
+  ['computers', /computers?|ordenadores(?! portatiles)|desktop/],
+  ['bedding', /bedding|pillowcase|bed sheets?|duvet|ropa de cama|sabana|sabanas|almohada|funda de almohada|linens/],
+  ['clothing', /sleepwear|loungewear|pajama|nightgown|\brobes?\b|shirts?|tops|dresses|\bpants\b|apparel|clothing|camiseta|vestido|pijama/],
+  ['kitchen', /cocina|kitchen|vajilla|cookware/]
 ];
 
 export function inferProductType(row = {}) {
@@ -67,6 +74,14 @@ export function inferProductType(row = {}) {
     if (pattern.test(hay)) return type;
   }
   return 'other';
+}
+
+export function rowProductType(row = {}) {
+  const inferred = inferProductType(row);
+  if (inferred !== 'other') return inferred;
+  const stored = row?.productType;
+  if (stored === 'sunglasses' || stored === 'eyeglasses') return 'glasses';
+  return stored || 'other';
 }
 
 export function productTypeLabel(type, language) {
@@ -113,7 +128,7 @@ export function assistantMatches(rows, criteria = {}) {
     if (store && row.store !== store) return false;
     if (max !== null && row.price > max) return false;
     if (min !== null && row.price < min) return false;
-    if (type && (row.productType || inferProductType(row)) !== type) return false;
+    if (type && rowProductType(row) !== type) return false;
     if (query && !queryMatches(row, query)) return false;
     return true;
   });
@@ -177,7 +192,7 @@ export function cheapestAboveBudget(rows, criteria = {}) {
 export function typesFromRows(rows, language) {
   const counts = new Map();
   for (const row of rows || []) {
-    const type = row.productType || inferProductType(row);
+    const type = rowProductType(row);
     counts.set(type, (counts.get(type) || 0) + 1);
   }
   return [...counts.entries()]
@@ -187,8 +202,8 @@ export function typesFromRows(rows, language) {
 }
 
 export function sameProductType(a, b) {
-  const left = a?.productType || inferProductType(a);
-  const right = b?.productType || inferProductType(b);
+  const left = rowProductType(a);
+  const right = rowProductType(b);
   return left === right;
 }
 
@@ -199,8 +214,8 @@ export function compareCompatibility(current, next) {
   if (!current.length) return {ok:true, reason:'first'};
   const markets = new Set(current.map(row => row.market || 'es'));
   if (next.market && !markets.has(next.market) && markets.size) return {ok:false, reason:'market'};
-  const types = current.map(row => row.productType || inferProductType(row));
-  const nextType = next.productType || inferProductType(next);
+  const types = current.map(row => rowProductType(row));
+  const nextType = rowProductType(next);
   if (types.every(type => type === 'other') || nextType === 'other') return {ok:false, reason:'unconfirmed'};
   if (types.some(type => type !== nextType)) return {ok:false, reason:'type'};
   return {ok:true, reason:'match'};
@@ -225,7 +240,7 @@ export function comparisonDiffers(values) {
 }
 
 export function comparisonNameType(items = []) {
-  const types = [...new Set(items.map(item => item?.productType || inferProductType(item)).filter(Boolean))];
+  const types = [...new Set(items.map(item => rowProductType(item)).filter(Boolean))];
   return types.length === 1 ? types[0] : 'other';
 }
 
