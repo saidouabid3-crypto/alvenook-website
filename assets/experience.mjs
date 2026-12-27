@@ -978,14 +978,52 @@ export function mountExperience(ctx) {
     }
   }
 
+  function syncCompareShell(active) {
+    const main = document.querySelector('main');
+    const footer = document.querySelector('footer.site-footer');
+    let shell = document.querySelector('[data-compare-scroll]');
+    if (active) {
+      if (shell || !main) return;
+      const y = window.scrollY;
+      shell = document.createElement('div');
+      shell.className = 'compare-scroll';
+      shell.dataset.compareScroll = '';
+      main.before(shell);
+      shell.append(main);
+      if (footer) shell.append(footer);
+      shell.scrollTop = y;
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (!shell) return;
+    const y = shell.scrollTop;
+    const parent = shell.parentNode;
+    while (shell.firstChild) parent.insertBefore(shell.firstChild, shell);
+    shell.remove();
+    window.scrollTo(0, y);
+  }
+
+  function scrollShopTarget(node) {
+    if (!node) return;
+    const shell = document.querySelector('[data-compare-scroll]');
+    if (!shell) {
+      node.scrollIntoView({block:'start'});
+      return;
+    }
+    const top = node.getBoundingClientRect().top - shell.getBoundingClientRect().top + shell.scrollTop - 8;
+    shell.scrollTo({top: Math.max(0, top), behavior: 'smooth'});
+  }
+
   function renderBar() {
     const bar = document.querySelector('[data-compare-bar]');
     const items = readActiveCompare(storage, ctx.getMarket());
     const hash = location.hash.replace('#','');
     const onCompare = hash==='comparar';
     const onAccount = hash==='mi-cuenta' || hash.startsWith('mi-cuenta/');
-    document.body.classList.toggle('has-compare-bar', items.length>0 && !onCompare && !onAccount);
-    bar.hidden = !items.length || onCompare || onAccount;
+    const showBar = items.length>0 && !onCompare && !onAccount;
+    document.body.classList.toggle('has-compare-bar', showBar);
+    syncCompareShell(showBar);
+    bar.hidden = !showBar;
     bar.replaceChildren();
     if (!items.length) return;
     const slots = el('div','','compare-slots');
@@ -1215,6 +1253,7 @@ export function mountExperience(ctx) {
         const line = el('div','','compare-line');
         line.style.setProperty('--compare-cols', String(items.length));
         line.dataset.diff = differs ? '1' : '0';
+        if (kind) line.dataset.kind = kind;
         const labelNode = el('div', '', 'compare-line-label');
         if (kind==='budget' && assist.maxPrice) {
           labelNode.append(document.createTextNode(t.budgetFit+' '));
@@ -1766,8 +1805,8 @@ export function mountExperience(ctx) {
     }
     renderAccount();
     if (account) document.querySelector('[data-account-page]')?.scrollIntoView({block:'start'});
-    if (hash==='asistente') document.querySelector('#asistente')?.scrollIntoView({block:'start'});
     renderBar();
+    if (hash==='asistente') scrollShopTarget(document.querySelector('#asistente'));
   }
 
   ensureShell();
