@@ -139,6 +139,7 @@
 .partner-card {
   position: relative;
   display: grid;
+  grid-template-rows: auto 1fr auto;
   gap: 0.55rem;
   padding: 0.7rem;
   border: 1px solid #E5E7EB;
@@ -196,6 +197,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
+  align-self: end;
 }
 .partner-foot p { margin: 0.1rem 0 0; color: #6B7280; font-size: 0.75rem; }
 .partner-cta {
@@ -1303,7 +1305,7 @@ html, body { max-width: 100%; overflow-x: clip; }
 .saved-grid .assist-card img, .saved-grid .assist-fallback { height: 88px; padding: 8px; }
 .saved-extra { grid-column: 1 / -1; display: grid; gap: 0.4rem; }
 .saved-extra label { display: flex; align-items: flex-start; gap: 0.45rem; }
-.saved-extra button, .saved-compare button:not(.assist-go), .account-tools button, .account-page > button {
+.saved-extra button, .saved-compare button:not(.assist-go), .account-tools button, .account-page button:not(.assist-go):not(.danger-btn):not(.catalog-details):not(.catalog-compare), .compare-bar > button:not(.assist-go) {
   min-height: 44px;
   border: 1px solid #D1D5DB;
   border-radius: 999px;
@@ -1335,6 +1337,7 @@ html, body { max-width: 100%; overflow-x: clip; }
 .assist-badge {
   display: inline-flex;
   width: fit-content;
+  margin-top: 0.25rem;
   padding: 0.12rem 0.5rem;
   border-radius: 999px;
   background: #052E16;
@@ -1457,7 +1460,8 @@ body.focus-panel .account-page { display: block; }
   .assist-grid .assist-card img, .assist-grid .assist-fallback { height: 140px; }
   .assist-card .card-actions a, .assist-card .card-actions button { width: 100%; }
   .saved-grid .assist-card { grid-template-columns: 72px minmax(0, 1fr); }
-  .account-nav { grid-template-columns: 1fr 1fr; }
+  .account-nav { grid-template-columns: 1fr; }
+  .account-nav a { white-space: normal; }
   .account-stats { grid-template-columns: 1fr; }
   .compare-table thead, .compare-table tr { display: grid; grid-template-columns: 1fr 1fr; }
   .compare-table th, .compare-table td { display: block; }
