@@ -53,7 +53,7 @@ const copy = {
     compare:'Comparar', compareN:'Comparar ({n})', addAnother:'Añade otro producto', clear:'Borrar',
     compareTitle:'Comparar productos', saveCompare:'Guardar comparación', saveCompareShort:'Guardar', addProduct:'Añadir producto',
     diffsOnly:'Mostrar solo diferencias', notAvailable:'No disponible', withinBudget:'Dentro del presupuesto',
-    overBudget:'Supera el presupuesto en {amount}', lowestNote:'Precio más bajo',
+    overBudget:'Supera el presupuesto en {amount}', lowestNote:'Más barato',
     lowestApprox:'Precio más bajo según los datos disponibles', similarNote:'Comparación de productos similares, no del mismo artículo en varias tiendas.',
     limitCompare:'Puedes comparar hasta 3 productos. Quita uno para añadir otro.',
     typeClash:'Estos productos son de tipos distintos.', cancel:'Cancelar', newCompare:'Empezar una comparación nueva',
@@ -87,7 +87,7 @@ const copy = {
     recDeal:'El mayor descuento verificado entre las coincidencias actuales es {n}%.',
     availabilityUnknown:'Disponibilidad no confirmada', inStock:'Stock confirmado', outStock:'Sin stock',
     approx:'Precio aprox.', stalePrice:'Precio de hace más de 30 días', camera:'Usar cámara', barcodeGo:'Buscar código', noCamera:'Este navegador no puede leer códigos con la cámara. Escribe el número.',
-    price:'Precio', diffLow:'Diferencia con el precio más bajo', budget:'Presupuesto', discount:'Descuento',
+    price:'Precio', diffLow:'Diferencia', budget:'Presupuesto', discount:'Descuento',
     brand:'Marca', type:'Tipo de producto', availability:'Disponibilidad', updated:'Actualización del precio', size:'Tamaño',
     stepOf:'Paso {n} de 3', back:'Atrás', next:'Continuar', showResults:'Ver {n} productos'
   }
@@ -114,7 +114,7 @@ copy.en = {...copy.es,
   compare:'Compare', compareN:'Compare ({n})', addAnother:'Add another product', clear:'Clear',
   compareTitle:'Compare products', saveCompare:'Save comparison', saveCompareShort:'Save', addProduct:'Add product',
   diffsOnly:'Show differences only', notAvailable:'Not available', withinBudget:'Within budget',
-  overBudget:'Over budget by {amount}', lowestNote:'Lowest price',
+  overBudget:'Over budget by {amount}', lowestNote:'Cheapest',
   lowestApprox:'Lowest price according to the available data', similarNote:'Comparison of similar products, not the same item across stores.',
   limitCompare:'You can compare up to 3 products. Remove one to add another.',
   typeClash:'These products are different types.', cancel:'Cancel', newCompare:'Start a new comparison',
@@ -148,7 +148,7 @@ copy.en = {...copy.es,
   recDeal:'The highest verified discount among the current matches is {n}%.',
   availabilityUnknown:'Availability not confirmed', inStock:'Stock confirmed', outStock:'Out of stock',
   approx:'Approx. price', stalePrice:'Price older than 30 days', camera:'Use camera', barcodeGo:'Search barcode', noCamera:'This browser cannot read barcodes with the camera. Type the number.',
-  price:'Price', diffLow:'Difference from the lowest price', budget:'Budget', discount:'Discount',
+  price:'Price', diffLow:'Difference', budget:'Budget', discount:'Discount',
   brand:'Brand', type:'Product type', availability:'Availability', updated:'Price update', size:'Size',
   stepOf:'Step {n} of 3', back:'Back', next:'Continue', showResults:'See {n} products'
 };
@@ -173,8 +173,8 @@ copy.fr = {...copy.es,
   sameHidden:'Les lignes identiques sont masquées.',
   compare:'Comparer', compareN:'Comparer ({n})', addAnother:'Ajoutez un autre produit', clear:'Effacer',
   compareTitle:'Comparer les produits', saveCompare:'Enregistrer la comparaison', saveCompareShort:'Enregistrer', addProduct:'Ajouter un produit',
-  diffsOnly:'Afficher uniquement les différences', notAvailable:'Non disponible', withinBudget:'Dans le budget',
-  overBudget:'Dépasse le budget de {amount}', lowestNote:'Prix le plus bas',
+  diffsOnly:'Seulement les différences', notAvailable:'Non disponible', withinBudget:'Dans le budget',
+  overBudget:'Dépasse le budget de {amount}', lowestNote:'Moins cher',
   lowestApprox:'Prix le plus bas selon les données disponibles', similarNote:'Comparaison de produits similaires, pas du même article dans plusieurs boutiques.',
   limitCompare:'Vous pouvez comparer jusqu’à 3 produits. Retirez-en un pour en ajouter un autre.',
   typeClash:'Ces produits sont de types différents.', cancel:'Annuler', newCompare:'Commencer une nouvelle comparaison',
@@ -201,14 +201,14 @@ copy.fr = {...copy.es,
   clearAsk:'Vos favoris, produits vus, comparaisons et préférences de ce navigateur seront supprimés.',
   clearYes:'Tout effacer', name:'Nom', email:'E-mail', market:'Marché', language:'Langue', save:'Enregistrer le profil',
   storageFail:'Les changements ne peuvent pas être enregistrés dans ce navigateur. Ils seront perdus à la fermeture.',
-  otherMarket:'Voir les éléments enregistrés en {market}', viewStore:'Voir chez le marchand', details:'Détails',
-  close:'Fermer', edit:'Modifier', searchFav:'Rechercher dans les favoris', recentSort:'Récents',
+  otherMarket:'Voir les éléments enregistrés en {market}', viewStore:'Voir l’offre', details:'Détails',
+  close:'Fermer', edit:'Modifier', searchFav:'Rechercher', recentSort:'Récents',
   priceAsc:'Prix le plus bas', priceDesc:'Prix le plus élevé', recommend:'Recommandation d’après le catalogue',
   recPrice:'Le prix le plus bas parmi les correspondances actuelles est {price}.',
   recDeal:'La plus forte remise vérifiée parmi les correspondances actuelles est {n} %.',
   availabilityUnknown:'Disponibilité non confirmée', inStock:'Stock confirmé', outStock:'Rupture',
   approx:'Prix approx.', stalePrice:'Prix de plus de 30 jours', camera:'Utiliser la caméra', barcodeGo:'Chercher le code', noCamera:'Ce navigateur ne peut pas lire les codes avec la caméra. Saisissez le numéro.',
-  price:'Prix', diffLow:'Écart avec le prix le plus bas', budget:'Budget', discount:'Remise',
+  price:'Prix', diffLow:'Écart', budget:'Budget', discount:'Remise',
   brand:'Marque', type:'Type de produit', availability:'Disponibilité', updated:'Mise à jour du prix', size:'Taille',
   stepOf:'Étape {n} sur 3', back:'Retour', next:'Continuer', showResults:'Voir {n} produits'
 };
@@ -234,7 +234,7 @@ copy.ar = {...copy.es,
   compare:'قارن', compareN:'قارن ({n})', addAnother:'أضف منتجاً آخر', clear:'مسح',
   compareTitle:'مقارنة المنتجات', saveCompare:'حفظ المقارنة', saveCompareShort:'حفظ', addProduct:'إضافة منتج',
   diffsOnly:'إظهار الاختلافات فقط', notAvailable:'غير متوفر', withinBudget:'ضمن الميزانية',
-  overBudget:'يتجاوز الميزانية بمقدار {amount}', lowestNote:'أقل سعر',
+  overBudget:'يتجاوز الميزانية بمقدار {amount}', lowestNote:'الأرخص',
   lowestApprox:'أقل سعر حسب البيانات المتاحة', similarNote:'مقارنة منتجات متشابهة، وليست المنتج نفسه في عدة متاجر.',
   limitCompare:'يمكنك مقارنة 3 منتجات كحد أقصى. أزل واحداً لإضافة آخر.',
   typeClash:'هذه المنتجات من أنواع مختلفة.', cancel:'إلغاء', newCompare:'بدء مقارنة جديدة',
@@ -268,7 +268,7 @@ copy.ar = {...copy.es,
   recDeal:'أعلى خصم موثّق بين النتائج الحالية هو {n}٪.',
   availabilityUnknown:'التوفّر غير مؤكد', inStock:'المخزون مؤكد', outStock:'غير متوفر',
   approx:'سعر تقريبي', stalePrice:'سعر أقدم من 30 يوماً', camera:'استخدام الكاميرا', barcodeGo:'بحث بالرمز', noCamera:'هذا المتصفح لا يقرأ الرموز بالكاميرا. اكتب الرقم.',
-  price:'السعر', diffLow:'الفرق عن أقل سعر', budget:'الميزانية', discount:'الخصم',
+  price:'السعر', diffLow:'الفرق', budget:'الميزانية', discount:'الخصم',
   brand:'العلامة', type:'نوع المنتج', availability:'التوفّر', updated:'تحديث السعر', size:'المقاس',
   stepOf:'الخطوة {n} من 3', back:'رجوع', next:'متابعة', showResults:'عرض المنتجات'
 };
@@ -309,7 +309,7 @@ export function mountExperience(ctx) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return t.notAvailable;
     const locale = ctx.language==='ar' ? 'ar-u-nu-latn' : ctx.language==='fr' ? 'fr-FR' : ctx.language==='en' ? 'en-GB' : 'es-ES';
-    return new Intl.DateTimeFormat(locale, {day:'numeric', month:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit'}).format(date);
+    return new Intl.DateTimeFormat(locale, {day:'numeric', month:'numeric', year:'numeric'}).format(date);
   }
   function requestPriceRefresh(rows) {
     const ids = [...new Set((rows || []).map(row => row?.id || liveRow(row)?.id).filter(Boolean))].slice(0, 12);
@@ -520,11 +520,14 @@ export function mountExperience(ctx) {
         }
       } else {
         if (matches.length===1) results.append(el('p', t.oneOnly, 'assist-note'));
-        const sameType = matches.length>=2 && matches.slice(0,3).every(row => rowProductType(row)===rowProductType(matches[0]));
-        if (sameType) {
+        const leadType = matches.length ? rowProductType(matches[0]) : '';
+        const comparable = leadType && leadType!=='other' && leadType!=='swim'
+          ? matches.filter(row => rowProductType(row)===leadType).slice(0, 3)
+          : [];
+        if (comparable.length>=2) {
           const cmp = el('button', t.compareFirst, 'assist-go');
           cmp.type='button';
-          cmp.addEventListener('click', () => { writeActiveCompare(storage, ctx.getMarket(), matches.slice(0,3).map(row => ({...row, market: ctx.getMarket()}))); renderBar(); openCompare(); });
+          cmp.addEventListener('click', () => { writeActiveCompare(storage, ctx.getMarket(), comparable.map(row => ({...row, market: ctx.getMarket()}))); renderBar(); openCompare(); });
           results.append(cmp);
         }
         const grid = el('div','','assist-grid');
@@ -747,18 +750,19 @@ export function mountExperience(ctx) {
     tools.append(diffs, save);
     view.append(tools);
     const low = lowestComparablePrice(items);
+    const missing = '—';
     const rows = [
-      [t.price, items.map(row => row.price ? money(row.price) : t.notAvailable)],
-      [t.diffLow, items.map(row => row.price && low!==null ? (row.price===low ? t.lowestNote : '+'+money(row.price-low)) : t.notAvailable)],
-      [t.discount, items.map(row => row.discount ? row.discount+'%' : t.notAvailable)],
-      [t.store, items.map(row => row.store || t.notAvailable)],
-      [t.brand, items.map(row => row.brand || t.notAvailable)],
+      [t.price, items.map(row => row.price ? money(row.price) : missing)],
+      [t.diffLow, items.map(row => row.price && low!==null ? (row.price===low ? t.lowestNote : '+'+money(row.price-low)) : missing)],
+      [t.discount, items.map(row => row.discount ? row.discount+'%' : missing)],
+      [t.store, items.map(row => row.store || missing)],
+      [t.brand, items.map(row => row.brand || missing)],
       [t.type, items.map(row => productTypeLabel(rowProductType(row), ctx.language))],
-      [t.availability, items.map(row => row.inStock===true ? t.inStock : row.inStock===false ? t.outStock : t.availabilityUnknown)],
-      [t.updatedShort, items.map(row => row.feedUpdatedAt ? formatStamp(row.feedUpdatedAt) : t.notAvailable)],
-      [t.size, items.map(row => row.size || t.notAvailable)]
+      [t.availability, items.map(row => row.inStock===true ? t.inStock : row.inStock===false ? t.outStock : missing)],
+      [t.updatedShort, items.map(row => row.feedUpdatedAt ? formatStamp(row.feedUpdatedAt) : missing)],
+      [t.size, items.map(row => row.size || missing)]
     ];
-    if (assist.maxPrice) rows.splice(2, 0, [t.budget, items.map(row => row.price ? (row.price<=assist.maxPrice ? t.withinBudget : fill(t.overBudget, {amount: money(row.price-assist.maxPrice)})) : t.notAvailable)]);
+    if (assist.maxPrice) rows.splice(2, 0, [t.budget, items.map(row => row.price ? (row.price<=assist.maxPrice ? t.withinBudget : fill(t.overBudget, {amount: money(row.price-assist.maxPrice)})) : missing)]);
     const board = el('div','','compare-board');
     board.style.setProperty('--compare-cols', String(items.length));
     const sticky = el('div','','compare-sticky');
@@ -772,7 +776,8 @@ export function mountExperience(ctx) {
     }
     board.append(sticky);
     for (const [label, values] of rows) {
-      if (label===t.size && values.every(value => value===t.notAvailable)) continue;
+      const absent = values.filter(value => value===missing || value===t.availabilityUnknown).length;
+      if (absent > values.length / 2) continue;
       const differs = comparisonDiffers(values);
       if (compareDiffsOnly && !differs && label!==t.price) continue;
       const line = el('div','','compare-line');

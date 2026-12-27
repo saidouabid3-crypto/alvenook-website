@@ -42,6 +42,8 @@ export const productTypeCopy = {
   }
 };
 
+const SWIM_GOGGLES = /natacion|swim(?:ming)?(?:\s+goggles?)?|gafas de piscina|lunettes de natation|نظارات السباحة|نظاره سباحه/;
+
 const TYPE_RULES = [
   ['glasses', /sunglasses|gafas de sol|lunettes de soleil|eyeglasses|vision care|\bgafas\b|\bglasses\b|\blunettes\b/],
   ['powerbanks', /power ?bank|batterie externe|bateria externa|batería externa/],
@@ -70,6 +72,7 @@ const TYPE_RULES = [
 
 export function inferProductType(row = {}) {
   const hay = normalize([row.categoryPath, row.categoryName, row.brand, row.name, row.store].filter(Boolean).join(' '));
+  if (SWIM_GOGGLES.test(hay)) return 'swim';
   for (const [type, pattern] of TYPE_RULES) {
     if (pattern.test(hay)) return type;
   }
@@ -78,6 +81,7 @@ export function inferProductType(row = {}) {
 
 export function rowProductType(row = {}) {
   const inferred = inferProductType(row);
+  if (inferred === 'swim') return 'swim';
   if (inferred !== 'other') return inferred;
   const stored = row?.productType;
   if (stored === 'sunglasses' || stored === 'eyeglasses') return 'glasses';
@@ -230,7 +234,7 @@ export function priceDelta(savedPrice, currentPrice) {
 }
 
 export function lowestComparablePrice(rows) {
-  const priced = (rows || []).filter(row => typeof row.price === 'number' && row.live !== false);
+  const priced = (rows || []).filter(row => typeof row.price === 'number');
   if (!priced.length) return null;
   return Math.min(...priced.map(row => row.price));
 }

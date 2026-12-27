@@ -1564,7 +1564,9 @@ body.focus-panel .account-page { display: block; }
 .account-page { padding-top: 1.6rem; }
 .account-title h2 { margin: 0.15rem 0; font-size: clamp(1.7rem, 3vw, 2.3rem); }
 .account-layout { gap: 1.6rem; margin-top: 1.3rem; }
-.account-main { display: grid; gap: 1rem; align-content: start; }
+.account-main { display: grid; gap: 1rem; align-content: start; min-width: 0; max-width: 100%; }
+.account-page, .account-tools, .saved-list { min-width: 0; max-width: 100%; }
+.saved-list { width: 100%; }
 .account-stats a {
   background: #fff;
   box-shadow: 0 8px 24px -18px rgba(15,23,42,0.35);
@@ -1640,10 +1642,16 @@ body.focus-panel .account-page { display: block; }
 .compare-product { display: grid; gap: 0.4rem; justify-items: center; text-align: center; background: #F3F4F6; isolation: isolate; border-radius: 16px; }
 .compare-product img, .compare-product .assist-fallback {
   width: 100%;
-  height: 260px;
+  height: 168px;
   padding: 8px;
   background: transparent;
   border-radius: 16px;
+}
+.compare-product {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
 }
 .compare-product strong {
   display: -webkit-box;
@@ -1651,8 +1659,11 @@ body.focus-panel .account-page { display: block; }
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: 0.86rem;
+  min-height: 2.4em;
+  margin-top: auto;
 }
-.compare-line { border-bottom: 1px solid #F1F3F5; }
+.compare-line { border-bottom: 1px solid #F1F3F5; column-gap: 10px; }
+.compare-line-value { padding-inline: 0.7rem; }
 .compare-line-label { color: #4B5563; font-weight: 750; background: #F8FAFC; }
 .compare-line-value.is-low { background: #E7F2EF; font-weight: 800; }
 .compare-line-value .catalog-cta { width: 100%; justify-content: center; }
@@ -1972,6 +1983,8 @@ body.focus-panel .account-page { display: block; }
 }
 .compare-line-value.is-low { background: #E7F2EF; }
 .compare-product img, .compare-product .assist-fallback {
+  width: 100%;
+  height: 168px;
   background: transparent;
   border-radius: 14px;
   object-fit: contain;
@@ -2008,18 +2021,18 @@ body.focus-panel .account-page { display: block; }
     padding: 8px;
   }
   .compare-sticky-label { display: none; }
-  .compare-line { grid-template-columns: minmax(92px, 0.9fr) repeat(var(--compare-cols, 2), minmax(0, 1fr)); }
+  .compare-line { grid-template-columns: minmax(84px, 0.8fr) repeat(var(--compare-cols, 2), minmax(0, 1fr)); column-gap: 8px; }
   .compare-line-label { grid-column: auto; padding: 0.4rem 0.3rem; background: transparent; font-size: 0.72rem; line-height: 1.25; }
-  .compare-line-value, .compare-product { padding: 0.4rem 0.3rem; min-width: 0; }
-  .saved-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .saved-card { padding: 8px; min-width: 0; }
+  .compare-line-value, .compare-product { padding: 0.45rem 0.55rem; min-width: 0; }
+  .saved-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
+  .saved-card { padding: 8px; min-width: 0; max-width: 100%; }
   .saved-card .saved-media { padding: 6px; }
   .saved-actions { display: grid; grid-template-columns: 1fr; gap: 0.4rem; }
   .saved-actions .catalog-cta, .saved-actions .catalog-compare { width: 100%; min-width: 0; }
   .compare-product img, .compare-product .assist-fallback { width: 100%; height: 168px; }
   .compare-tools { gap: 0.4rem; flex-wrap: nowrap; }
   .compare-tools .assist-go { min-height: 40px; padding-inline: 0.8rem; font-size: 0.86rem; white-space: nowrap; flex: none; }
-  .compare-diff { min-width: 0; }
+  .compare-diff { min-width: 0; white-space: normal; line-height: 1.2; }
   .account-page, .compare-view { padding-inline: 0.7rem; }
   .assist-rec-product { grid-template-columns: 88px minmax(0, 1fr); }
   .assist-rec-photo { width: 88px; height: 88px; }

@@ -252,6 +252,14 @@ test('portable accessories are not classified as laptops',async()=>{
   assert.equal(inferProductType({name:'Lenovo ThinkPad X390'}),'laptops');
   assert.equal(inferProductType({name:'Vinagre de Vino', categoryName:'Vino'}),'other');
   assert.equal(inferProductType({name:'Remelluri Reserva', categoryName:'Vino'}),'wine');
+  assert.equal(inferProductType({name:'Gafas de natación', productType:'sunglasses'}),'swim');
+  assert.equal(inferProductType({name:'Ray-Ban gafas de sol RB2140'}),'glasses');
+  const {assistantMatches}=await import('../assets/shop.mjs');
+  const eyewear=[
+    {name:'Gafas de natación', store:'Aiper', link:'https://example.com/swim', price:28, productType:'sunglasses'},
+    {name:'Guess gafas de sol', store:'Optica Bassol', link:'https://example.com/guess', price:60, productType:'sunglasses'}
+  ];
+  assert.deepEqual(assistantMatches(eyewear,{productType:'glasses'}).map(row=>row.name),['Guess gafas de sol']);
 });
 test('assistant stays inside budget and recommendations use only catalog prices',async()=>{
   const {assistantMatches, recommendFromMatches, compareCompatibility}=await import('../assets/shop.mjs');
