@@ -84,11 +84,11 @@
 .header-fav svg, .account-avatar svg { width: 18px; height: 18px; }
 .fav-count {
   position: absolute;
-  inset-block-start: -5px;
-  inset-inline-end: -5px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
+  inset-block-start: 1px;
+  inset-inline-end: 1px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
   border-radius: 999px;
   background: #15803D;
   color: #fff;
@@ -96,6 +96,7 @@
   font-weight: 800;
   display: grid;
   place-items: center;
+  pointer-events: none;
 }
 .fav-count[hidden] { display: none !important; }
 .marketplace-home .primary-nav .nav-secondary { display: none; }
@@ -1356,6 +1357,7 @@ html, body { max-width: 100%; overflow-x: clip; }
   font-size: 0.72rem;
   font-weight: 750;
 }
+.assist-badge-off { direction: ltr; unicode-bidi: isolate; }
 .assist-badge {
   display: inline-flex;
   width: fit-content;
@@ -1679,8 +1681,17 @@ body.focus-panel .account-page { display: block; }
   object-fit: contain;
   object-position: center;
 }
-.assist-rec-kicker { font-size: 0.92rem; }
-.assist-rec-copy { display: grid; gap: 0.15rem; min-width: 0; }
+.assist-rec-kicker { font-size: 0.92rem; text-align: start; }
+.assist-rec-copy { display: grid; gap: 0.15rem; min-width: 0; justify-items: stretch; text-align: start; }
+.assist-rec-copy .assist-title,
+.assist-rec-copy .catalog-price,
+.assist-rec-copy .assist-store,
+.assist-rec-copy .assist-note,
+.assist-rec-copy .assist-rec-kicker { text-align: start; width: 100%; }
+.assist-rec-copy .catalog-price,
+.assist-card .catalog-price,
+.saved-card .catalog-price { direction: inherit; unicode-bidi: isolate; }
+.stale-compact { font-size: 0.68rem; line-height: 1.25; max-width: 100%; white-space: normal; }
 .assist-actions .catalog-compare, .saved-actions .catalog-compare {
   width: auto;
   justify-self: start;
@@ -2056,6 +2067,7 @@ body.focus-panel .account-page { display: block; }
   .account-page, .compare-view { padding-inline: 0.7rem; }
   .assist-rec-product { grid-template-columns: 88px minmax(0, 1fr); }
   .assist-rec-photo { width: 88px; height: 88px; padding: 6px; }
+  .saved-card .stale-compact { font-size: 0.62rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
