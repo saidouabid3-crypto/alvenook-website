@@ -617,7 +617,7 @@ export function mountExperience(ctx) {
     }
     const priority = el('div','','priority-switch');
     priority.setAttribute('role', 'group');
-    const options = [['price', t.priceAsc], ['discount', t.topDiscount], ['recent', t.recentSort]];
+    const options = [['price', t.priceAsc], ['recent', t.recentSort]];
     if ((assist.query||'').trim()) options.push(['match', t.bestMatch]);
     for (const [value, label] of options) {
       const btn = el('button', label);
@@ -1065,8 +1065,7 @@ export function mountExperience(ctx) {
       });
       media.append(drop);
       card.append(media);
-      const tag = el('span', winner ? (priceIsFresh(row) ? t.lowestPrice : t.recordedLow) : (row.discount ? t.highestOff : '\u00a0'), winner ? 'compare-winner' : 'compare-tag');
-      if (row.discount && !winner) tag.dir = 'ltr';
+      const tag = el('span', winner ? (priceIsFresh(row) ? t.lowestPrice : t.recordedLow) : '\u00a0', winner ? 'compare-winner' : 'compare-tag');
       card.append(tag);
       const name = el('strong', row.name); name.dir='auto';
       name.style.unicodeBidi = 'plaintext';
@@ -1297,6 +1296,15 @@ export function mountExperience(ctx) {
       go.addEventListener('click', () => { assist={...last}; assistReady=true; location.hash='asistente'; renderAssist(); });
       card.append(icon, copy, go); main.append(card);
     }
+    const stats = el('div','','account-stats');
+    for (const [label, value, href] of [[t.favorites, favs.length, '#mi-cuenta/favoritos'], [t.comparisons, saved.length, '#mi-cuenta/comparaciones'], [t.recent, recent.length, '#mi-cuenta/vistos']]) {
+      const tile = document.createElement('a');
+      tile.className = 'account-stat';
+      tile.href = href;
+      tile.append(el('strong', String(value)), el('span', label));
+      stats.append(tile);
+    }
+    main.append(stats);
     if (!favs.length && !recent.length && !saved.length) {
       const empty = el('div','','account-empty');
       empty.append(el('p', t.savedSpace, 'assist-kicker'), el('h3', t.emptyDash), el('p', t.emptyDashLead));
@@ -1306,7 +1314,6 @@ export function mountExperience(ctx) {
       actions.append(explore, assistGo);
       empty.append(actions);
       main.append(empty);
-      renderSuggestions(main);
       return;
     }
     if (favs.length) {

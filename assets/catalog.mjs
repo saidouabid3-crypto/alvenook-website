@@ -405,7 +405,7 @@ async function loadCatalogIndex(market, signal) {
   if (!Object.hasOwn(currencies,market)) return null;
   if (indexMemory.has(market)) return indexMemory.get(market);
   const url=new URL('./catalog-index/'+market+'.json', import.meta.url);
-  url.searchParams.set('v', '20261227-44');
+  url.searchParams.set('v', '20261227-50');
   let data=null;
   try {
     const response=await fetch(url,{signal,credentials:'omit',cache:'no-cache'});
@@ -681,9 +681,16 @@ function mount() {
     img.src=row.image;
     return img;
   }
+  function presentable(row) {
+    const type=row.productType||'';
+    const name=row.name||'';
+    return !/underwear|sleepmasks|bedding/i.test(type)
+      && !/silksilky/i.test(row.store||'')
+      && !/seda|silk|braga|sujetador|camis[oó]n|lencer|underwear|nightgown/i.test(name);
+  }
   function picturedRows() {
-    const fresh=sourceRows.filter(row=>row.image && row.price && !row.stale);
-    return fresh.length>=4 ? fresh : sourceRows.filter(row=>row.image && row.price);
+    const fresh=sourceRows.filter(row=>row.image && row.price && !row.stale && presentable(row));
+    return fresh.length>=4 ? fresh : sourceRows.filter(row=>row.image && row.price && presentable(row));
   }
   function renderStorefront() {
     const pool=picturedRows();
@@ -695,24 +702,36 @@ function mount() {
         shots.push(row);
         if(shots.length===3) break;
       }
-      stage.replaceChildren(...shots.map(row=>{
+      stage.replaceChildren(...shots.map((row, index)=>{
         const figure=document.createElement('figure');
-        figure.className='store-hero-shot';
+        figure.className=index===0 ? 'store-hero-shot is-feature' : 'store-hero-shot';
         const photo=storefrontPhoto(row);
         photo.loading='eager';
         photo.alt=row.name;
         photo.addEventListener('error',()=>figure.remove(),{once:true});
         const caption=document.createElement('figcaption');
-        caption.dir='ltr';
-        caption.textContent=formatPrice(row.price,currencies[market.value],language);
+        const name=document.createElement('span');
+        name.className='store-hero-name';
+        name.dir='auto';
+        name.textContent=row.name;
+        const price=document.createElement('span');
+        price.className='store-hero-price';
+        price.dir='ltr';
+        price.textContent=formatPrice(row.price,currencies[market.value],language);
+        caption.append(name, price);
         figure.append(photo, caption);
         figure.addEventListener('click',()=>openProductSheet(row));
         return figure;
       }));
+      stage.dataset.heroLinks=shots.map(row=>row.link).join(' ');
     }
     for(const pill of pills) {
       const kind=pill.dataset.categoryPill||'';
-      const cover=pool.find(row=>!kind || (row.category||'other')===kind);
+      const inKind=pool.filter(row=>!kind || (row.category||'other')===kind);
+      const cover=(kind==='fashion'
+        ? inKind.find(row=>/^(clothing|shoes|bags|sneakers|boots)$/i.test(row.productType||'') || /\b(camiseta|chaqueta|vestido|pantal[oó]n|zapatos?|sneakers?|shoes?|jacket|shirt|dress|bolso)\b/i.test(row.name||''))
+          || inKind.find(row=>!/gafa|glasses|sunglass|ray-ban|wayfarer|oakley/i.test(row.name||''))
+        : null) || inKind[0];
       const icon=pill.querySelector('.cat-icon');
       if(!cover || !icon) continue;
       const photo=storefrontPhoto(cover);
@@ -722,8 +741,10 @@ function mount() {
     const rail=document.querySelector('[data-home-pick-grid]');
     const section=document.querySelector('[data-home-picks]');
     if(!rail || !section) return;
+    const heroLinks=new Set((document.querySelector('[data-hero-stage]')?.dataset.heroLinks||'').split(' ').filter(Boolean));
     const picks=[];
     for(const row of pool) {
+      if(heroLinks.has(row.link)) continue;
       if(picks.some(item=>item.category===row.category) && picks.length<6) continue;
       picks.push(row);
       if(picks.length===8) break;
@@ -754,7 +775,13 @@ function mount() {
       name.addEventListener('click',()=>openProductSheet(row));
       const store=el('p',row.store,'store-pick-store');
       store.dir='auto';
-      item.append(photo, price, name, store);
+      const visit=document.createElement('a');
+      visit.className='store-pick-cta';
+      visit.href=row.link;
+      visit.target='_blank';
+      visit.rel='sponsored nofollow noopener noreferrer';
+      visit.textContent=t[3];
+      item.append(photo, price, name, store, visit);
       return item;
     }));
   }
