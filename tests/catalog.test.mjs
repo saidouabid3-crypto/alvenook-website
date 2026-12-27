@@ -282,7 +282,13 @@ test('assistant stays inside budget and recommendations use only catalog prices'
     {name:'Old', store:'S', link:'https://example.com/old', price:10, stale:true, image:'https://cdn.example.com/a.png'},
     {name:'Fresh', store:'S', link:'https://example.com/fresh', price:12, image:'https://cdn.example.com/b.png'}
   ], 'price');
-  assert.equal(ranked.row.name,'Fresh');
+  assert.equal(ranked.row.name,'Old');
+  assert.equal(ranked.reason,'price');
+  const tied=recommendFromMatches([
+    {name:'Stale twin', store:'S', link:'https://example.com/stale-twin', price:10, stale:true, image:'https://cdn.example.com/a.png'},
+    {name:'Fresh twin', store:'S', link:'https://example.com/fresh-twin', price:10, image:'https://cdn.example.com/b.png'}
+  ], 'price');
+  assert.equal(tied.row.name,'Fresh twin');
   assert.equal(compareCompatibility([{...rows[0], market:'es'}], {...rows[2], market:'es'}).reason,'type');
   assert.equal(compareCompatibility([{...rows[0], market:'es'},{...rows[0], link:'https://example.com/d', market:'es'},{...rows[0], link:'https://example.com/e', market:'es'}], {...rows[1], market:'es'}).reason,'limit');
 });

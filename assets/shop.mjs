@@ -159,16 +159,15 @@ export function recommendFromMatches(rows, priority) {
   if (!Array.isArray(rows) || !rows.length) return null;
   const priced = rows.filter(row => typeof row.price === 'number');
   if (!priced.length) return null;
-  const preferred = priced.filter(row => recommendationScore(row) >= 2);
-  const pool = preferred.length ? preferred : priced;
+  const fresher = (a, b) => recommendationScore(b) - recommendationScore(a);
   if (priority === 'discount') {
-    const deals = pool.filter(row => row.discount);
+    const deals = priced.filter(row => row.discount);
     if (deals.length) {
-      const top = [...deals].sort((a, b) => b.discount - a.discount || recommendationScore(b)-recommendationScore(a) || a.price - b.price)[0];
+      const top = [...deals].sort((a, b) => b.discount - a.discount || a.price - b.price || fresher(a, b) || a.name.localeCompare(b.name))[0];
       return {row: top, reason: 'discount', value: top.discount};
     }
   }
-  const lowest = [...pool].sort((a, b) => a.price - b.price || recommendationScore(b)-recommendationScore(a) || a.name.localeCompare(b.name))[0];
+  const lowest = [...priced].sort((a, b) => a.price - b.price || fresher(a, b) || a.name.localeCompare(b.name))[0];
   return {row: lowest, reason: 'price', value: lowest.price};
 }
 

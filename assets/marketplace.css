@@ -1639,13 +1639,17 @@ body.focus-panel .account-page { display: block; }
   padding: 0.75rem;
   min-width: 0;
 }
-.compare-product { display: grid; gap: 0.4rem; justify-items: center; text-align: center; background: #F3F4F6; isolation: isolate; border-radius: 16px; }
+.compare-product { display: grid; gap: 0.4rem; justify-items: center; text-align: center; background: #F3F4F6; isolation: isolate; border-radius: 16px; overflow: hidden; }
 .compare-product img, .compare-product .assist-fallback {
   width: 100%;
   height: 168px;
-  padding: 8px;
+  padding: 0;
+  margin-block: 18px 8px;
   background: transparent;
   border-radius: 16px;
+  object-fit: contain;
+  transform: scale(1.55);
+  transform-origin: center center;
 }
 .compare-product {
   display: flex;
@@ -1988,11 +1992,15 @@ body.focus-panel .account-page { display: block; }
   background: transparent;
   border-radius: 14px;
   object-fit: contain;
-  padding: 8px;
+  padding: 0;
+  margin-block: 18px 8px;
+  transform: scale(1.55);
+  transform-origin: center center;
 }
 .compare-tools { flex-wrap: nowrap; }
 .compare-diff { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
-.compare-line-label, .compare-line-value, .compare-product strong { overflow-wrap: anywhere; }
+.compare-line-label { overflow-wrap: break-word; padding-inline: 8px; }
+.compare-line-value, .compare-product strong { overflow-wrap: normal; word-break: normal; }
 .account-page, .compare-view { padding-inline: 0.35rem; }
 
 @media (max-width: 1024px) {
@@ -2021,15 +2029,16 @@ body.focus-panel .account-page { display: block; }
     padding: 8px;
   }
   .compare-sticky-label { display: none; }
-  .compare-line { grid-template-columns: minmax(84px, 0.8fr) repeat(var(--compare-cols, 2), minmax(0, 1fr)); column-gap: 8px; }
-  .compare-line-label { grid-column: auto; padding: 0.4rem 0.3rem; background: transparent; font-size: 0.72rem; line-height: 1.25; }
-  .compare-line-value, .compare-product { padding: 0.45rem 0.55rem; min-width: 0; }
+  .compare-line { grid-template-columns: 86px repeat(var(--compare-cols, 2), minmax(0, 1fr)); column-gap: 8px; }
+  .compare-line-label { grid-column: auto; padding: 0.4rem 0; background: transparent; font-size: 0.68rem; line-height: 1.2; overflow-wrap: normal; }
+  .compare-line-value, .compare-product { padding: 0.4rem 0.3rem; min-width: 0; }
+  .compare-line-value { font-size: 0.82rem; }
   .saved-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
   .saved-card { padding: 8px; min-width: 0; max-width: 100%; }
   .saved-card .saved-media { padding: 6px; }
   .saved-actions { display: grid; grid-template-columns: 1fr; gap: 0.4rem; }
   .saved-actions .catalog-cta, .saved-actions .catalog-compare { width: 100%; min-width: 0; }
-  .compare-product img, .compare-product .assist-fallback { width: 100%; height: 168px; }
+  .compare-product img, .compare-product .assist-fallback { width: 100%; height: 132px; padding: 0; margin-block: 16px 6px; transform: scale(1.5); }
   .compare-tools { gap: 0.4rem; flex-wrap: nowrap; }
   .compare-tools .assist-go { min-height: 40px; padding-inline: 0.8rem; font-size: 0.86rem; white-space: nowrap; flex: none; }
   .compare-diff { min-width: 0; white-space: normal; line-height: 1.2; }
