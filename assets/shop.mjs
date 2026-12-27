@@ -174,8 +174,9 @@ export function resultBadges(rows) {
   const lowestPrice = Math.min(...priced.map(row => row.price));
   const discounts = priced.filter(row => row.discount);
   const topDiscount = discounts.length ? Math.max(...discounts.map(row => row.discount)) : null;
+  const lowest = priced.filter(row => row.price === lowestPrice).sort((a, b) => a.name.localeCompare(b.name))[0];
   return {
-    lowest: priced.filter(row => row.price === lowestPrice).map(row => row.link),
+    lowest: lowest ? [lowest.link] : null,
     discount: topDiscount === null ? null : discounts.filter(row => row.discount === topDiscount).map(row => row.link)
   };
 }

@@ -70,6 +70,13 @@ test('does not request more pages for small catalogs and rejects a mismatched re
   assert.equal(n,1);
   await assert.rejects(loadMarket('us',new AbortController().signal,()=>{},request),/bad catalog/);
 });
+test('published catalog index is treated as fresh for 12 hours',async()=>{
+  const {catalogIndexIsFresh}=await import('../assets/catalog.mjs');
+  const now=Date.parse('2026-12-27T12:00:00Z');
+  assert.equal(catalogIndexIsFresh(now-60*60*1000, now), true);
+  assert.equal(catalogIndexIsFresh(now-13*60*60*1000, now), false);
+  assert.equal(catalogIndexIsFresh(now+60*60*1000, now), false);
+});
 test('full catalog index expands compact listings and rejects the wrong market',async()=>{
   const {readCatalogIndex}=await import('../assets/catalog.mjs');
   const index={schema:2,market:'es',currency:'EUR',capturedAt:'2026-12-27T10:00:00.000Z',listings:[
@@ -255,6 +262,14 @@ test('assistant stays inside budget and recommendations use only catalog prices'
   ];
   assert.deepEqual(assistantMatches(rows,{productType:'chargers', maxPrice:50}).map(row=>row.name),['A']);
   assert.equal(recommendFromMatches(assistantMatches(rows,{maxPrice:100}), 'price').row.name,'C');
+  const {resultBadges}=await import('../assets/shop.mjs');
+  const badges=resultBadges([
+    {name:'B', link:'https://example.com/b', price:10, discount:20},
+    {name:'A', link:'https://example.com/a', price:10, discount:40},
+    {name:'C', link:'https://example.com/c', price:12, discount:40}
+  ]);
+  assert.deepEqual(badges.lowest, ['https://example.com/a']);
+  assert.deepEqual(badges.discount, ['https://example.com/a','https://example.com/c']);
   const ranked=recommendFromMatches([
     {name:'Old', store:'S', link:'https://example.com/old', price:10, stale:true, image:'https://cdn.example.com/a.png'},
     {name:'Fresh', store:'S', link:'https://example.com/fresh', price:12, image:'https://cdn.example.com/b.png'}

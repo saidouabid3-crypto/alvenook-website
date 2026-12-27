@@ -396,26 +396,30 @@ export function readCatalogIndex(data, market) {
   const rows=data.listings.map(expandIndexRow).filter(Boolean);
   return rows.length ? {stamp, rows, capturedAt:data.capturedAt} : null;
 }
+export const CATALOG_INDEX_FRESH_MS = 12 * 60 * 60 * 1000;
+export function catalogIndexIsFresh(stamp, now=Date.now()) {
+  return Number.isFinite(stamp) && stamp <= now + 5*60*1000 && now - stamp <= CATALOG_INDEX_FRESH_MS;
+}
 const indexMemory=new Map();
 async function loadCatalogIndex(market, signal) {
   if (!Object.hasOwn(currencies,market)) return null;
   if (indexMemory.has(market)) return indexMemory.get(market);
   const url=new URL('./catalog-index/'+market+'.json', import.meta.url);
-  url.searchParams.set('v', '20261227-10');
+  url.searchParams.set('v', '20261227-11');
   let data=null;
   try {
     const response=await fetch(url,{signal,credentials:'omit',cache:'no-cache'});
     if (response.ok) {
       data=await response.json();
       if (typeof caches!=='undefined') {
-        const cache=await caches.open('alvenook-catalog-index-v3');
+        const cache=await caches.open('alvenook-catalog-index-v4');
         await cache.put(url.href, new Response(JSON.stringify(data), {headers:{'Content-Type':'application/json'}}));
       }
     }
   } catch {}
   if (!data && typeof caches!=='undefined') {
     try {
-      const cache=await caches.open('alvenook-catalog-index-v3');
+      const cache=await caches.open('alvenook-catalog-index-v4');
       const cached=await cache.match(url.href);
       if (cached) data=await cached.json();
     } catch {}
@@ -428,6 +432,42 @@ async function loadCatalogIndex(market, signal) {
   const parsed=readCatalogIndex(data, market);
   if (parsed) indexMemory.set(market, parsed);
   return parsed;
+}
+const LIVE_CACHE_MS = 6 * 60 * 60 * 1000;
+async function readLiveCache(market) {
+  if (typeof caches==='undefined') return null;
+  try {
+    const cache=await caches.open('alvenook-live-catalog-v1');
+    const cached=await cache.match('https://alvenook.local/live/'+market);
+    if (!cached) return null;
+    const data=await cached.json();
+    if (!data || data.market!==market || !Array.isArray(data.listings) || !data.listings.length) return null;
+    if (!Number.isFinite(data.savedAt) || Date.now()-data.savedAt > LIVE_CACHE_MS) return null;
+    return data;
+  } catch { return null; }
+}
+async function writeLiveCache(market, listings) {
+  if (typeof caches==='undefined' || !listings?.length) return;
+  try {
+    const cache=await caches.open('alvenook-live-catalog-v1');
+    await cache.put('https://alvenook.local/live/'+market, new Response(JSON.stringify({market, savedAt:Date.now(), listings}), {headers:{'Content-Type':'application/json'}}));
+  } catch {}
+}
+const historyPriceCache=new Map();
+async function latestHistoryPrice(id) {
+  if (historyPriceCache.has(id)) return historyPriceCache.get(id);
+  try {
+    const response=await fetch('https://ofertix-api.onrender.com/api/products/'+encodeURIComponent(id)+'/price-history',{credentials:'omit',referrerPolicy:'no-referrer'});
+    const json=await response.json();
+    const points=Array.isArray(json?.data?.history)?json.data.history:[];
+    const latest=[...points].filter(point => typeof point?.newPrice==='number' && point.newPrice>0 && typeof point?.date==='string').sort((a,b)=>String(a.date).localeCompare(String(b.date))).at(-1) || null;
+    const value=latest ? {price:latest.newPrice, date:latest.date} : null;
+    historyPriceCache.set(id, value);
+    return value;
+  } catch {
+    historyPriceCache.set(id, null);
+    return null;
+  }
 }
 function mount() {
   const form=document.querySelector('[data-catalog-form]');
@@ -777,8 +817,29 @@ function mount() {
       failed: extra.failed===true, loading: extra.loading===true || catalogLoading, stamp: feedStamp
     }}));
   }
+  async function refreshVisiblePrices(ids) {
+    if (!loadedListings?.length || !Array.isArray(ids) || !ids.length) return;
+    let changed=false;
+    for (const id of ids.slice(0, 12)) {
+      const row=loadedListings.find(item => item.id===id);
+      if (!row) continue;
+      const latest=await latestHistoryPrice(id);
+      if (!latest) continue;
+      const feedDay=String(row.feedUpdatedAt||'').slice(0,10);
+      if (feedDay && latest.date<=feedDay) continue;
+      if (row.price===latest.price) continue;
+      row.price=latest.price;
+      row.feedUpdatedAt=latest.date+'T12:00:00.000Z';
+      changed=true;
+    }
+    if (!changed) return;
+    setSource(matchQuery(loadedListings, input.value.trim()));
+    publishCatalog({loading:false, partial:false});
+  }
+  document.addEventListener('alvenook:refresh-prices', event => { refreshVisiblePrices(event.detail?.ids); });
   function openProductSheet(row) {
     rememberView(row);
+    if (row?.id) refreshVisiblePrices([row.id]);
     const copy=sheetCopy[language]||sheetCopy.es;
     let sheet=document.querySelector('[data-product-sheet]');
     if(!sheet) {
@@ -1068,20 +1129,32 @@ function mount() {
     try {
       const index=await loadCatalogIndex(selected, current.signal);
       if(id!==sequence) return;
+      if(index && catalogIndexIsFresh(index.stamp)) {
+        applyListings(index.rows, index.stamp);
+        return;
+      }
       if(index) {
         applyListings(index.rows, index.stamp);
-        loadMarket(selected, current.signal).then(result=>{
+        const cachedLive=await readLiveCache(selected);
+        if(id!==sequence) return;
+        if(cachedLive && cachedLive.savedAt >= index.stamp) {
+          applyListings(cachedLive.listings, cachedLive.savedAt);
+          return;
+        }
+        try {
+          const result=await loadMarket(selected, current.signal);
           if(id!==sequence || result.partial || !result.products.length) return;
-          caches.set(selected, {...result, time:Date.now()});
           const live=selectOffers(result.products, selected, '');
           if(!live.length) return;
-          loadedListings=live; loadedProducts=null; loadedMarket=selected;
-          const latest=latestFeedStamp(live);
-          feedStamp=latest ? clock.format(new Date(latest)) : feedStamp;
-          setSource(matchQuery(live, input.value.trim()));
-          setNotice(sourceRows.length ? countLabel(sourceRows.length)+' · '+currencies[selected]+'. '+t[7] : t[2]);
-          publishCatalog({loading:false, partial:false});
-        }).catch(()=>{});
+          await writeLiveCache(selected, live);
+          applyListings(live, Date.now());
+        } catch {}
+        return;
+      }
+      const cachedLive=await readLiveCache(selected);
+      if(id!==sequence) return;
+      if(cachedLive) {
+        applyListings(cachedLive.listings, cachedLive.savedAt);
         return;
       }
       const showPreview=loadSnapshot(selected,'',current.signal).then(preview=>{
@@ -1111,7 +1184,8 @@ function mount() {
         if(!rows.length) { list.replaceChildren(); showEmpty(fallbackRows ? t[2] : partialText, {retry:true}); }
         return;
       }
-      loadedProducts=entry.products; loadedListings=null; fallbackRows=null; loadedMarket=selected;
+      loadedProducts=entry.products; loadedListings=selectOffers(entry.products, selected, ''); fallbackRows=null; loadedMarket=selected;
+      if(!entry.partial) writeLiveCache(selected, loadedListings);
       feedStamp=latestFeedStamp(selectOffers(entry.products,selected,q)) ? clock.format(new Date(latestFeedStamp(selectOffers(entry.products,selected,q)))) : '';
       if(activeFilters()) {list.replaceChildren();shown=0;}
       setSource(selectOffers(entry.products,selected,q));
