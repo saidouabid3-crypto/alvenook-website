@@ -190,6 +190,16 @@ export function recommendFromMatches(rows, priority) {
   return {row: lowest, reason: 'price', value: lowest.price};
 }
 
+export function sameComparableType(rows) {
+  const types = [...new Set((rows || []).map(row => rowProductType(row)).filter(Boolean))];
+  return types.length === 1 && types[0] !== 'other' && types[0] !== 'swim';
+}
+
+export function euroSavings(row) {
+  if (!row || typeof row.price !== 'number' || typeof row.oldPrice !== 'number' || row.oldPrice <= row.price) return 0;
+  return Math.round((row.oldPrice - row.price) * 100) / 100;
+}
+
 export function resultBadges(rows) {
   const priced = (rows || []).filter(row => typeof row.price === 'number' && priceIsFresh(row));
   if (!priced.length) return {lowest:null, discount:null};
@@ -197,8 +207,9 @@ export function resultBadges(rows) {
   const discounts = priced.filter(row => row.discount);
   const topDiscount = discounts.length ? Math.max(...discounts.map(row => row.discount)) : null;
   const lowest = priced.filter(row => row.price === lowestPrice).sort((a, b) => a.name.localeCompare(b.name))[0];
+  const comparable = sameComparableType(priced);
   return {
-    lowest: lowest ? [lowest.link] : null,
+    lowest: comparable && lowest ? [lowest.link] : null,
     discount: topDiscount === null ? null : discounts.filter(row => row.discount === topDiscount).map(row => row.link)
   };
 }

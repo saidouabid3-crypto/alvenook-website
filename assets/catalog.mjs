@@ -405,7 +405,7 @@ async function loadCatalogIndex(market, signal) {
   if (!Object.hasOwn(currencies,market)) return null;
   if (indexMemory.has(market)) return indexMemory.get(market);
   const url=new URL('./catalog-index/'+market+'.json', import.meta.url);
-  url.searchParams.set('v', '20261227-50');
+  url.searchParams.set('v', '20261227-52');
   let data=null;
   try {
     const response=await fetch(url,{signal,credentials:'omit',cache:'no-cache'});
@@ -741,17 +741,21 @@ function mount() {
     const rail=document.querySelector('[data-home-pick-grid]');
     const section=document.querySelector('[data-home-picks]');
     if(!rail || !section) return;
+    const heroRows=[...document.querySelectorAll('[data-hero-stage] .store-hero-shot')];
     const heroLinks=new Set((document.querySelector('[data-hero-stage]')?.dataset.heroLinks||'').split(' ').filter(Boolean));
+    const heroImages=new Set(heroRows.map(figure=>figure.querySelector('img')?.src).filter(Boolean));
+    const heroNames=new Set(heroRows.map(figure=>normalize(figure.querySelector('.store-hero-name')?.textContent||'')).filter(Boolean));
+    const repeatsHero=row=>heroLinks.has(row.link) || heroImages.has(row.image) || heroNames.has(normalize(row.name||''));
     const picks=[];
     for(const row of pool) {
-      if(heroLinks.has(row.link)) continue;
+      if(repeatsHero(row)) continue;
       if(picks.some(item=>item.category===row.category) && picks.length<6) continue;
       picks.push(row);
       if(picks.length===8) break;
     }
     if(picks.length<4) {
       for(const row of pool) {
-        if(picks.includes(row)) continue;
+        if(repeatsHero(row) || picks.includes(row)) continue;
         picks.push(row);
         if(picks.length===8) break;
       }

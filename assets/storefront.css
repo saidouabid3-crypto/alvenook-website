@@ -724,6 +724,24 @@ body {
   min-height: 0;
 }
 
+.compare-page-indicator {
+  display: none;
+  margin: 0.65rem 0 0;
+  color: var(--store-brand);
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+@media (max-width: 799px) {
+  .compare-deck.has-more .compare-hero {
+    flex: 0 0 42%;
+  }
+
+  .compare-page-indicator {
+    display: block;
+  }
+}
+
 body:not(.has-compare-bar) { padding-bottom: 0; }
 
 body.has-compare-bar .store-hero { margin-bottom: 5.5rem; }

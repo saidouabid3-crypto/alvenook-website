@@ -9,7 +9,7 @@ import {
   COMPARE_LIMIT, assistantMatches, orderAssistantResults, recommendFromMatches, resultBadges, priceIsFresh,
   cheapestAboveBudget, typesFromRows, compareCompatibility, priceDelta, lowestComparablePrice,
   comparisonDiffers, comparisonNameType, defaultComparisonName, rowProductType, productTypeLabel, parseAmount,
-  groupRecentByDay
+  groupRecentByDay, sameComparableType, euroSavings
 } from './shop.mjs';
 
 const currencies = Object.freeze({es:'EUR', us:'USD'});
@@ -105,7 +105,7 @@ const copy = {
     priceSaving:'Precio y ahorro', catalogFacts:'Datos del catálogo', vsLowest:'Diferencia frente al más bajo',
     saveVsOld:'Ahorro sobre el precio anterior', budgetFit:'Ajuste a tu presupuesto', leftOver:'Sobran {amount}',
     lowestPrice:'Precio más bajo', comparePlus:'+ Comparar', feedStamp:'Última actualización del feed',
-    categories:'Categorías', scrollCompare:'Desliza para ver el tercer producto',
+    categories:'Categorías', scrollCompare:'Desliza para ver el tercer producto', comparePage:'{from}–{to} / {n}',
     modelsN:'{n} modelos', fromPrice:'Desde {price}', continueAssist:'Continuar con tu asistente de presupuesto',
     lastFilter:'Último filtro: {detail}', insideBudget:'Dentro', overBudgetShort:'Por encima'
   }
@@ -184,7 +184,7 @@ copy.en = {...copy.es,
   priceSaving:'Price and savings', catalogFacts:'Catalog details', vsLowest:'Difference from the lowest',
   saveVsOld:'Savings versus the previous price', budgetFit:'Fit to your budget', leftOver:'{amount} left',
   lowestPrice:'Lowest price', comparePlus:'+ Compare', feedStamp:'Last feed update',
-  categories:'Categories', scrollCompare:'Swipe to see the third product',
+  categories:'Categories', scrollCompare:'Swipe to see the third product', comparePage:'{from}–{to} / {n}',
   modelsN:'{n} models', fromPrice:'From {price}', continueAssist:'Continue with your budget assistant',
   lastFilter:'Last filter: {detail}', insideBudget:'Within', overBudgetShort:'Over budget'
 };
@@ -262,7 +262,7 @@ copy.fr = {...copy.es,
   priceSaving:'Prix et économie', catalogFacts:'Données du catalogue', vsLowest:'Écart par rapport au moins cher',
   saveVsOld:'Économie sur le prix précédent', budgetFit:'Ajustement à votre budget', leftOver:'Il reste {amount}',
   lowestPrice:'Prix le plus bas', comparePlus:'+ Comparer', feedStamp:'Dernière mise à jour du flux',
-  categories:'Catégories', scrollCompare:'Faites glisser pour voir le troisième produit',
+  categories:'Catégories', scrollCompare:'Faites glisser pour voir le troisième produit', comparePage:'{from}–{to} / {n}',
   modelsN:'{n} modèles', fromPrice:'À partir de {price}', continueAssist:'Continuer avec votre assistant budget',
   lastFilter:'Dernier filtre : {detail}', insideBudget:'Dans le budget', overBudgetShort:'Au-dessus'
 };
@@ -340,7 +340,7 @@ copy.ar = {...copy.es,
   priceSaving:'السعر والتوفير', catalogFacts:'بيانات الكتالوج', vsLowest:'الفرق عن الأقل سعراً',
   saveVsOld:'التوفير مقارنة بالسعر السابق', budgetFit:'الملاءمة لميزانيتك', leftOver:'يتبقى {amount}',
   lowestPrice:'أقل سعر', comparePlus:'+ قارن', feedStamp:'آخر تحديث للكتالوغ',
-  categories:'الفئات', scrollCompare:'اسحب لرؤية المنتج الثالث',
+  categories:'الفئات', scrollCompare:'اسحب لرؤية المنتج الثالث', comparePage:'{from}–{to} / {n}',
   modelsN:'{n} منتجات', fromPrice:'من {price}', continueAssist:'تابع مساعد الميزانية',
   lastFilter:'آخر تصفية: {detail}', insideBudget:'ضمن الميزانية', overBudgetShort:'فوق الميزانية'
 };
@@ -528,7 +528,7 @@ export function mountExperience(ctx) {
     const visibleTypes = showAllTypes || window.innerWidth < 800 ? types : types.slice(0, 7);
     const matches = assistReady ? assistMatchesNow() : [];
     const checked = catalogChecked();
-    const badges = checked ? resultBadges(matches) : {lowest:null, discount:null};
+    const badges = checked && sameComparableType(matches) ? resultBadges(matches) : {lowest:null, discount:null};
     const rec = assistReady && checked ? recommendFromMatches(matches, assist.priority) : null;
     root.replaceChildren();
     const head = el('div','','assist-head');
@@ -845,7 +845,7 @@ export function mountExperience(ctx) {
       syncFav();
       syncFavorites();
     });
-    if (extras.recommended || extras.badges?.lowest?.includes(row.link)) media.append(el('span', t.lowestPrice, 'assist-badge'));
+    if (extras.badges?.lowest?.includes(row.link)) media.append(el('span', t.lowestPrice, 'assist-badge'));
     else if (row.discount) {
       const badge = el('span', fill(t.discountOff, {n: row.discount}), 'assist-badge assist-badge-off');
       badge.dir = 'ltr';
@@ -1045,6 +1045,7 @@ export function mountExperience(ctx) {
     }
     const deck = el('div','','compare-deck');
     deck.style.setProperty('--compare-cols', String(items.length));
+    if (items.length > 2) deck.classList.add('has-more');
     for (const row of items) {
       const card = el('article','','compare-hero');
       const winner = !tied && row.price && row.price===decisionLow;
@@ -1098,11 +1099,17 @@ export function mountExperience(ctx) {
       card.append(store);
       deck.append(card);
     }
+    if (items.length>2 && window.innerWidth < 800) {
+      const pager = el('p', '', 'compare-page-indicator');
+      pager.dataset.comparePage = '';
+      pager.setAttribute('aria-live', 'polite');
+      stage.append(pager);
+    }
     stage.append(deck);
     view.append(stage);
     if (items.length>2 && window.innerWidth < 800) view.append(el('p', t.scrollCompare, 'compare-scroll-hint'));
     const missing = '—';
-    const bestDiscount = Math.max(0, ...items.map(row => row.discount || 0));
+    const bestSave = Math.max(0, ...items.map(row => euroSavings(row)));
     const priceRows = [
       [t.vsLowest, items.map(row => {
         if (!row.price || low===null) return missing;
@@ -1157,7 +1164,7 @@ export function mountExperience(ctx) {
             cell.append(meter);
           } else if (/\d/.test(value)) cell.append(ltrValue(value));
           else cell.textContent = value;
-          if (kind==='save' && items[i].discount && items[i].discount===bestDiscount) cell.classList.add('is-save');
+          if (kind==='save' && bestSave > 0 && euroSavings(items[i]) === bestSave) cell.classList.add('is-save');
           if (kind==='diff' && items[i].price===low) cell.classList.add('is-low');
           line.append(cell);
         });
@@ -1179,8 +1186,23 @@ export function mountExperience(ctx) {
       if (deck !== source) deck.scrollLeft = left;
       for (const line of view.querySelectorAll('.compare-line')) if (line !== source) line.scrollLeft = left;
     };
-    deck.addEventListener('scroll', () => syncCompareScroll(deck), {passive:true});
+    const updateComparePage = () => {
+      const pager = view.querySelector('[data-compare-page]');
+      if (!pager) return;
+      const cards = [...deck.querySelectorAll('.compare-hero')];
+      const box = deck.getBoundingClientRect();
+      const visible = cards.map((card, index) => {
+        const rect = card.getBoundingClientRect();
+        const shown = Math.min(rect.right, box.right) - Math.max(rect.left, box.left);
+        return shown > rect.width * 0.45 ? index : -1;
+      }).filter(index => index >= 0);
+      const from = (visible[0] ?? 0) + 1;
+      const to = (visible[visible.length - 1] ?? 0) + 1;
+      pager.textContent = fill(t.comparePage, {from, to, n: cards.length});
+    };
+    deck.addEventListener('scroll', () => { syncCompareScroll(deck); updateComparePage(); }, {passive:true});
     for (const line of view.querySelectorAll('.compare-line')) line.addEventListener('scroll', () => syncCompareScroll(line), {passive:true});
+    updateComparePage();
   }
 
   function accountTab() {

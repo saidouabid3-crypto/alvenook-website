@@ -278,8 +278,16 @@ test('assistant stays inside budget and recommendations use only catalog prices'
     {name:'C', link:'https://example.com/c', price:12, discount:40, feedUpdatedAt:freshStamp},
     {name:'Old cheap', link:'https://example.com/old', price:8, discount:50, stale:true, feedUpdatedAt:'2026-10-06T11:30:45.000Z'}
   ]);
-  assert.deepEqual(badges.lowest, ['https://example.com/a']);
+  assert.equal(badges.lowest, null);
   assert.deepEqual(badges.discount, ['https://example.com/a','https://example.com/c']);
+  const glassesBadges=resultBadges([
+    {name:'Bolle', link:'https://example.com/bolle-low', price:10, productType:'glasses', feedUpdatedAt:freshStamp},
+    {name:'Oakley', link:'https://example.com/oakley-high', price:12, productType:'glasses', feedUpdatedAt:freshStamp}
+  ]);
+  assert.deepEqual(glassesBadges.lowest, ['https://example.com/bolle-low']);
+  const {euroSavings}=await import('../assets/shop.mjs');
+  assert.equal(euroSavings({price:107.25, oldPrice:165}), 57.75);
+  assert.equal(euroSavings({price:122.85, oldPrice:189}), 66.15);
   const ranked=recommendFromMatches([
     {name:'Old', store:'S', link:'https://example.com/old', price:10, stale:true, feedUpdatedAt:'2026-10-06T11:30:45.000Z', image:'https://cdn.example.com/a.png'},
     {name:'Fresh', store:'S', link:'https://example.com/fresh', price:12, feedUpdatedAt:freshStamp, image:'https://cdn.example.com/b.png'}
@@ -312,7 +320,8 @@ test('fresh prices are recommended first and all-stale results stay labeled as r
   const dealPick=recommendFromMatches(mixed, 'discount');
   assert.equal(dealPick.row.name, 'Oakley fresh');
   assert.equal(dealPick.reason, 'discount');
-  assert.deepEqual(resultBadges(mixed).lowest, ['https://example.com/bolle']);
+  assert.equal(resultBadges(mixed).lowest, null);
+  assert.deepEqual(resultBadges(mixed.map(row=>({...row, productType:'glasses'}))).lowest, ['https://example.com/bolle']);
   const staleOnly=[
     {name:'Later stale', store:'S', link:'https://example.com/later', price:70, stale:true, feedUpdatedAt:'2026-11-16T10:02:42.000Z'},
     {name:'Lowest stale', store:'S', link:'https://example.com/low', price:60, stale:true, feedUpdatedAt:'2026-10-06T11:30:45.000Z'}
