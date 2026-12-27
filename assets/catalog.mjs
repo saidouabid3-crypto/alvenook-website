@@ -405,7 +405,7 @@ async function loadCatalogIndex(market, signal) {
   if (!Object.hasOwn(currencies,market)) return null;
   if (indexMemory.has(market)) return indexMemory.get(market);
   const url=new URL('./catalog-index/'+market+'.json', import.meta.url);
-  url.searchParams.set('v', '20261227-37');
+  url.searchParams.set('v', '20261227-39');
   let data=null;
   try {
     const response=await fetch(url,{signal,credentials:'omit',cache:'no-cache'});
@@ -1102,6 +1102,16 @@ function mount() {
     catalogLoading=true;
     shown=0;livePrices.clear();setSource([]);fallbackRows=null;loadedProducts=null;loadedListings=null;setNotice(t[0]);showSkeletons();syncPills();syncStockFilter();
     publishCatalog({loading:true});
+    const showPreview=loadSnapshot(selected,'',current.signal).then(preview=>{
+      if(id!==sequence || loadedListings || !preview?.rows?.length) return;
+      fallbackRows=preview.rows; loadedMarket=selected;
+      feedStamp=latestFeedStamp(preview.rows) ? clock.format(new Date(latestFeedStamp(preview.rows))) : clock.format(preview.stamp);
+      setSource(matchQuery(preview.rows,q));
+      previewLabel=countLabel(sourceRows.length)+' · '+currencies[selected]+'. '+t[7];
+      setNotice(sourceRows.length ? previewLabel : t[2]);
+      publishCatalog({loading:true, partial:true});
+      render();
+    }).catch(()=>{});
     if(scroll) {
       const currentURL=new URL(location.href);
       currentURL.searchParams.set('market',selected);
@@ -1157,16 +1167,7 @@ function mount() {
         applyListings(cachedLive.listings, cachedLive.savedAt);
         return;
       }
-      const showPreview=loadSnapshot(selected,'',current.signal).then(preview=>{
-        if(id!==sequence || loadedListings || !preview) return;
-        fallbackRows=preview.rows; loadedMarket=selected;
-        feedStamp=latestFeedStamp(preview.rows) ? clock.format(new Date(latestFeedStamp(preview.rows))) : clock.format(preview.stamp);
-        setSource(matchQuery(preview.rows,q));
-        previewLabel=countLabel(sourceRows.length)+' · '+currencies[selected]+'. '+t[7];
-        setNotice(sourceRows.length ? previewLabel : t[2]);
-        publishCatalog({loading:true, partial:true});
-        render();
-      }).catch(()=>{});
+      await showPreview;
       let entry=caches.get(selected);
       if(!entry || Date.now()-entry.time>120000) {
         const result=await loadMarket(selected,current.signal);

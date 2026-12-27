@@ -105,6 +105,7 @@ const copy = {
     priceSaving:'Precio y ahorro', catalogFacts:'Datos del catálogo', vsLowest:'Diferencia frente al más bajo',
     saveVsOld:'Ahorro sobre el precio anterior', budgetFit:'Ajuste a tu presupuesto', leftOver:'Sobran {amount}',
     lowestPrice:'Precio más bajo', comparePlus:'+ Comparar', feedStamp:'Última actualización del feed',
+    categories:'Categorías', scrollCompare:'Desliza para ver el tercer producto',
     modelsN:'{n} modelos', fromPrice:'Desde {price}', continueAssist:'Continuar con tu asistente de presupuesto',
     lastFilter:'Último filtro: {detail}', insideBudget:'Dentro', overBudgetShort:'Por encima'
   }
@@ -183,6 +184,7 @@ copy.en = {...copy.es,
   priceSaving:'Price and savings', catalogFacts:'Catalog details', vsLowest:'Difference from the lowest',
   saveVsOld:'Savings versus the previous price', budgetFit:'Fit to your budget', leftOver:'{amount} left',
   lowestPrice:'Lowest price', comparePlus:'+ Compare', feedStamp:'Last feed update',
+  categories:'Categories', scrollCompare:'Swipe to see the third product',
   modelsN:'{n} models', fromPrice:'From {price}', continueAssist:'Continue with your budget assistant',
   lastFilter:'Last filter: {detail}', insideBudget:'Within', overBudgetShort:'Over budget'
 };
@@ -260,6 +262,7 @@ copy.fr = {...copy.es,
   priceSaving:'Prix et économie', catalogFacts:'Données du catalogue', vsLowest:'Écart par rapport au moins cher',
   saveVsOld:'Économie sur le prix précédent', budgetFit:'Ajustement à votre budget', leftOver:'Il reste {amount}',
   lowestPrice:'Prix le plus bas', comparePlus:'+ Comparer', feedStamp:'Dernière mise à jour du flux',
+  categories:'Catégories', scrollCompare:'Faites glisser pour voir le troisième produit',
   modelsN:'{n} modèles', fromPrice:'À partir de {price}', continueAssist:'Continuer avec votre assistant budget',
   lastFilter:'Dernier filtre : {detail}', insideBudget:'Dans le budget', overBudgetShort:'Au-dessus'
 };
@@ -337,6 +340,7 @@ copy.ar = {...copy.es,
   priceSaving:'السعر والتوفير', catalogFacts:'بيانات الكتالوج', vsLowest:'الفرق عن الأقل سعراً',
   saveVsOld:'التوفير مقارنة بالسعر السابق', budgetFit:'الملاءمة لميزانيتك', leftOver:'يتبقى {amount}',
   lowestPrice:'أقل سعر', comparePlus:'+ قارن', feedStamp:'آخر تحديث للكتالوغ',
+  categories:'الفئات', scrollCompare:'اسحب لرؤية المنتج الثالث',
   modelsN:'{n} منتجات', fromPrice:'من {price}', continueAssist:'تابع مساعد الميزانية',
   lastFilter:'آخر تصفية: {detail}', insideBudget:'ضمن الميزانية', overBudgetShort:'فوق الميزانية'
 };
@@ -410,7 +414,8 @@ export function mountExperience(ctx) {
     if (ids.length) document.dispatchEvent(new CustomEvent('alvenook:refresh-prices', {detail:{ids}}));
   }
   function syncFavorites() { document.dispatchEvent(new CustomEvent('alvenook:favorites')); }
-  function catalogPending() { return catalog.loading===true || catalog.partial===true; }
+  function catalogPending() { return catalog.loading===true && !catalog.rows.length; }
+  function catalogChecked() { return catalog.loading!==true && catalog.partial!==true && catalog.rows.length>0; }
   function currentRows() { return catalog.rows.length ? catalog.rows : ctx.getRows(); }
   function liveRow(saved) {
     return currentRows().find(row => row.link === saved.link) || null;
@@ -522,11 +527,20 @@ export function mountExperience(ctx) {
     const types = typesFromRows(currentRows(), ctx.language);
     const visibleTypes = showAllTypes || window.innerWidth < 800 ? types : types.slice(0, 7);
     const matches = assistReady ? assistMatchesNow() : [];
-    const badges = resultBadges(matches);
-    const rec = assistReady ? recommendFromMatches(matches, assist.priority) : null;
+    const checked = catalogChecked();
+    const badges = checked ? resultBadges(matches) : {lowest:null, discount:null};
+    const rec = assistReady && checked ? recommendFromMatches(matches, assist.priority) : null;
     root.replaceChildren();
     const head = el('div','','assist-head');
     head.append(el('p', t.assistKicker+' · '+ctx.formatMarket(), 'assist-kicker'), el('h2', t.assistTitle), el('p', t.assistLead, 'assist-lead'));
+    const typeHead = el('div','','type-rail-head');
+    typeHead.append(el('h3', t.categories));
+    if (types.length>7 && window.innerWidth >= 800) {
+      const more = el('button', showAllTypes ? t.seeLess : t.seeAll, 'text-btn type-more');
+      more.type = 'button';
+      more.addEventListener('click', () => { showAllTypes = !showAllTypes; renderAssist(); });
+      typeHead.append(more);
+    }
     const typeGrid = el('div','','type-grid type-rail');
     const allBtn = document.createElement('button');
     allBtn.type = 'button';
@@ -556,6 +570,7 @@ export function mountExperience(ctx) {
         img.loading = 'lazy';
         img.referrerPolicy = 'no-referrer';
         img.addEventListener('error', () => paintCover(index+1), {once:true});
+        markPhotoBlend(img);
         photo.append(img);
       };
       paintCover(0);
@@ -567,12 +582,6 @@ export function mountExperience(ctx) {
         renderAssist();
       });
       typeGrid.append(btn);
-    }
-    if (types.length>7 && window.innerWidth >= 800) {
-      const more = el('button', showAllTypes ? t.seeLess : t.seeAll, 'text-btn type-more');
-      more.type = 'button';
-      more.addEventListener('click', () => { showAllTypes = !showAllTypes; renderAssist(); });
-      typeGrid.append(more);
     }
     const form = el('form','','assist-toolbar');
     form.dataset.assistForm = '';
@@ -586,6 +595,7 @@ export function mountExperience(ctx) {
     const budgetBox = el('span','','budget-value-box');
     const budget = document.createElement('input');
     budget.inputMode = 'decimal';
+    budget.className = 'budget-amount';
     budget.value = assist.maxPrice ?? '';
     budget.setAttribute('aria-label', t.budgetMax);
     budget.addEventListener('change', () => form.requestSubmit());
@@ -677,21 +687,16 @@ export function mountExperience(ctx) {
     } else if (!assistReady) {
       results.append(el('p', t.pickFirst, 'assist-empty'));
     } else {
-      if (catalog.partial) results.append(el('p', t.partial, 'assist-note'), retryBtn());
+      if (catalog.loading || catalog.partial) results.append(el('p', t.partial, 'assist-note'));
       const resultsHead = el('div','','assist-results-head');
       const meta = el('div','','assist-results-meta');
       meta.append(el('h3', resultsLabel(matches.length, money(assist.maxPrice))));
       meta.append(el('p', t.budgetNote, 'assist-note'));
       resultsHead.append(meta);
       results.append(resultsHead);
-      if (rec?.row) {
-        const recorded = rec.reason==='recorded' || !priceIsFresh(rec.row);
-        const note = el('p', recorded ? t.recRecordedShort : rec.reason==='discount' ? t.recDealShort : t.recPriceShort, 'assist-rec-note');
-        results.append(note);
-      }
       if (!matches.length) {
         results.append(el('p', t.none));
-        const cheaper = cheapestAboveBudget(currentRows(), assist);
+        const cheaper = checked ? cheapestAboveBudget(currentRows(), assist) : null;
         if (assist.store || assist.minPrice || assist.inStockOnly || assist.dealsOnly) {
           const clear = el('button', t.clearExtra); clear.type='button';
           clear.addEventListener('click', () => { assist.store=''; assist.minPrice=null; assist.inStockOnly=false; assist.dealsOnly=false; persistAssist(); renderAssist(); });
@@ -722,14 +727,19 @@ export function mountExperience(ctx) {
           results.append(el('h4', heading, 'assist-group'));
           if (note) results.append(el('p', note, 'assist-note'));
           const grid = el('div','','assist-grid');
-          for (const row of rows) grid.append(productCard(row, {budget: assist.maxPrice, badges, recommended: rec?.row?.link===row.link}));
+          for (const row of rows) grid.append(productCard(row, {budget: assist.maxPrice, badges, recommended: checked && rec?.row?.link===row.link}));
           results.append(grid);
         };
-        if (freshMatches.length) appendGroup(freshMatches.slice(0, 12), t.freshGroup);
+        if (freshMatches.length && olderMatches.length) appendGroup(freshMatches.slice(0, 12), t.freshGroup);
+        else if (freshMatches.length) {
+          const grid = el('div','','assist-grid');
+          for (const row of freshMatches.slice(0, 12)) grid.append(productCard(row, {budget: assist.maxPrice, badges, recommended: checked && rec?.row?.link===row.link}));
+          results.append(grid);
+        }
         if (olderMatches.length) appendGroup(olderMatches.slice(0, freshMatches.length ? 6 : 12), t.olderGroup, freshMatches.length ? t.olderGroupNote : t.recRecordedShort);
       }
     }
-    root.append(head, typeGrid, form, sheet, results);
+    root.append(head, typeHead, typeGrid, form, sheet, results);
     syncCompareButtons();
   }
 
@@ -807,6 +817,8 @@ export function mountExperience(ctx) {
 
   function productCard(row, extras={}) {
     const card = el('article','','assist-card');
+    card.dataset.productLink = row.link;
+    if (readActiveCompare(storage, ctx.getMarket()).some(item => item.link===row.link)) card.classList.add('is-compared');
     const media = el('div','','assist-media');
     const photo = document.createElement('button');
     photo.type = 'button';
@@ -849,11 +861,13 @@ export function mountExperience(ctx) {
     priceRow.append(row.price ? ltrValue(money(row.price), 'p', 'catalog-price') : el('p', t.notAvailable, 'catalog-price'));
     if (row.oldPrice && row.price && row.oldPrice>row.price) priceRow.append(ltrValue(money(row.oldPrice), 'span', 'catalog-old-price'));
     body.append(priceRow);
-    const name = el('button', row.name, 'assist-title'); name.type='button'; name.dir='auto';
+    const name = el('button', row.name, 'assist-title'); name.type='button';
     name.addEventListener('click', () => ctx.openProductSheet(row));
     body.append(name);
     const foot = el('div','','assist-foot');
-    foot.append(el('p', storeLine(row), 'assist-store'));
+    const storeName = el('p', storeLine(row), 'assist-store');
+    storeName.dir = 'auto';
+    foot.append(storeName);
     const store = document.createElement('a');
     store.className='catalog-cta assist-store-link'; store.href=row.link; store.target='_blank'; store.rel='sponsored nofollow noopener noreferrer';
     store.textContent=t.viewStore;
@@ -885,6 +899,9 @@ export function mountExperience(ctx) {
 
   function syncCompareButtons() {
     const active = new Set(readActiveCompare(storage, ctx.getMarket()).map(row => row.link));
+    for (const card of document.querySelectorAll('.assist-card[data-product-link]')) {
+      card.classList.toggle('is-compared', active.has(card.dataset.productLink));
+    }
     for (const btn of document.querySelectorAll('[data-compare-link]')) {
       const on = active.has(btn.dataset.compareLink);
       btn.setAttribute('aria-pressed', on?'true':'false');
@@ -1048,12 +1065,15 @@ export function mountExperience(ctx) {
       });
       media.append(drop);
       card.append(media);
-      const tag = el('span', winner ? (priceIsFresh(row) ? t.lowestPrice : t.recordedLow) : (row.discount ? fill(t.highestOff)+' ('+fill(t.discountOff, {n: row.discount})+')' : '\u00a0'), winner ? 'compare-winner' : 'compare-tag');
+      const tag = el('span', winner ? (priceIsFresh(row) ? t.lowestPrice : t.recordedLow) : (row.discount ? t.highestOff : '\u00a0'), winner ? 'compare-winner' : 'compare-tag');
       if (row.discount && !winner) tag.dir = 'ltr';
       card.append(tag);
       const name = el('strong', row.name); name.dir='auto';
+      name.style.unicodeBidi = 'plaintext';
       card.append(name);
-      card.append(el('p', storeLine(row), 'assist-store'));
+      const storeName = el('p', storeLine(row), 'assist-store');
+      storeName.dir = 'auto';
+      card.append(storeName);
       const priceRow = el('div','','assist-price-row');
       if (row.price) priceRow.append(ltrValue(money(row.price), 'p', 'catalog-price'));
       else priceRow.append(el('p', t.notAvailable, 'catalog-price'));
@@ -1081,6 +1101,7 @@ export function mountExperience(ctx) {
     }
     stage.append(deck);
     view.append(stage);
+    if (items.length>2 && window.innerWidth < 800) view.append(el('p', t.scrollCompare, 'compare-scroll-hint'));
     const missing = '—';
     const bestDiscount = Math.max(0, ...items.map(row => row.discount || 0));
     const priceRows = [
@@ -1183,10 +1204,6 @@ export function mountExperience(ctx) {
     const account = readAccount(storage);
     title.append(el('p', t.localOnly+' · '+ctx.formatMarket(), 'assist-kicker'), el('h2', account?.name ? account.name : t.account), el('p', t.savedSpace, 'assist-note'));
     head.append(title);
-    const clearHead = el('button', t.clearLocalShort, 'account-clear');
-    clearHead.type = 'button';
-    clearHead.addEventListener('click', () => { if (confirm(t.clearAsk)) { clearLocalData(storage); renderAccount(); } });
-    head.append(clearHead);
     if (!storageWritable(storage)) head.append(el('p', t.storageFail, 'assist-error'));
     page.append(head);
     const layout = el('div','','account-layout');
@@ -1361,10 +1378,12 @@ export function mountExperience(ctx) {
     priceRow.append(row.price ? ltrValue(money(row.price), 'p', 'catalog-price') : el('p', t.notAvailable, 'catalog-price'));
     if (row.oldPrice && row.price && row.oldPrice>row.price) priceRow.append(ltrValue(money(row.oldPrice), 'span', 'catalog-old-price'));
     body.append(priceRow);
-    const name = el('button', row.name, 'assist-title'); name.type='button'; name.dir='auto';
+    const name = el('button', row.name, 'assist-title'); name.type='button';
     name.addEventListener('click', () => ctx.openProductSheet(row));
     body.append(name);
-    body.append(el('p', storeLine(row), 'assist-store'));
+    const savedStore = el('p', storeLine(row), 'assist-store');
+    savedStore.dir = 'auto';
+    body.append(savedStore);
     if (priceNeedsWarning(row) && row.price) body.append(staleWarning(row));
     const changed = Boolean(live && saved.price && live.price && live.price!==saved.price);
     if (changed) {
@@ -1469,7 +1488,9 @@ export function mountExperience(ctx) {
     info.append(row.price ? ltrValue(money(row.price), 'p', 'recent-price') : el('p', t.notAvailable, 'recent-price'));
     const name = el('button', row.name, 'recent-name'); name.type='button'; name.dir='auto';
     name.addEventListener('click', () => ctx.openProductSheet(row));
-    info.append(name, el('p', storeLine(row), 'recent-store'));
+    const recentStore = el('p', storeLine(row), 'recent-store');
+    recentStore.dir = 'auto';
+    info.append(name, recentStore);
     if (priceNeedsWarning(row) && row.price) info.append(staleWarning(row));
     card.append(media, info);
     return card;
@@ -1488,7 +1509,37 @@ export function mountExperience(ctx) {
     const info = el('div','','saved-cmp-info');
     const prices = (entry.items || []).map(item => liveRow(item)?.price || item.price).filter(price => typeof price==='number');
     const from = prices.length ? fill(t.fromPrice, {price: money(Math.min(...prices))}) : '';
-    info.append(el('h3', entry.name), el('p', [fill(t.modelsN, {n: entry.items.length}), from, new Date(entry.createdAt).toLocaleDateString(ctx.language)].filter(Boolean).join(' · '), 'assist-note'));
+    const title = document.createElement('h3');
+    title.dir = ctx.language === 'ar' ? 'rtl' : 'ltr';
+    const generated = /^(Comparación de |Comparison of |Comparaison de |مقارنة )/;
+    if (entry.name && !generated.test(entry.name)) {
+      const custom = document.createElement('bdi');
+      custom.textContent = entry.name;
+      title.append(custom);
+    } else {
+      const items = entry.items || [];
+      const label = document.createElement('bdi');
+      label.textContent = productTypeLabel(comparisonNameType(items), ctx.language);
+      title.append(label);
+      const names = items.map(item => String(item.name || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+      if (names.length) {
+        title.append(document.createTextNode(' · '));
+        names.slice(0, 2).forEach((name, index) => {
+          if (index) title.append(document.createTextNode(', '));
+          const part = document.createElement('bdi');
+          part.dir = 'ltr';
+          part.textContent = name.length > 26 ? name.slice(0, 24).trim() + '…' : name;
+          title.append(part);
+        });
+        if (names.length > 2) {
+          const extra = document.createElement('bdi');
+          extra.dir = 'ltr';
+          extra.textContent = ' +' + (names.length - 2);
+          title.append(extra);
+        }
+      }
+    }
+    info.append(title, el('p', [fill(t.modelsN, {n: entry.items.length}), from, new Date(entry.createdAt).toLocaleDateString(ctx.language)].filter(Boolean).join(' · '), 'assist-note'));
     left.append(thumbs, info);
     const open = el('button', t.open, 'text-btn saved-cmp-open'); open.type='button';
     open.addEventListener('click', () => { writeActiveCompare(storage, ctx.getMarket(), entry.items); renderBar(); openCompare(); });
