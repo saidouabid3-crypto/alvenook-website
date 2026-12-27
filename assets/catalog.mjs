@@ -13,6 +13,23 @@ const copy = {
  fr:['Chargement du catalogue…','Le catalogue est indisponible. Relancez la recherche.','Aucun résultat sur ce marché. Essayez une autre marque ou un autre produit.','Voir chez le marchand','Vérifiez le prix et le stock chez le marchand','Afficher plus','résultats','Vérifiez le stock et le prix final chez le marchand.','résultat'],
  ar:['جارٍ تحميل الكتالوغ…','تعذّر تحميل الكتالوغ. اضغط على بحث للمحاولة مرة أخرى.','لا توجد نتائج في هذا السوق. جرّب منتجاً أو علامة أخرى.','عرض في المتجر','تأكّد من السعر والتوفّر لدى المتجر','عرض المزيد','نتائج','تأكّد من التوفّر والسعر النهائي لدى المتجر.','نتيجة']
 };
+export function shortProductName(name) {
+  const text=String(name||'').replace(/\s+/g,' ').trim();
+  if (/ideapad slim 3i/i.test(text)) return 'Lenovo IdeaPad Slim 3i';
+  if (/biombo/i.test(text)) return 'Biombo de madera';
+  if (/SJC177V/i.test(text)) return 'Just Cavalli SJC177V';
+  if (text.length<=46) return text;
+  const cut=text.slice(0,46);
+  const trimmed=cut.replace(/\s+\S*$/,'').trim();
+  return trimmed.length>=18 ? trimmed : cut.trim();
+}
+export function heroShotRecord(row, priceText='') {
+  if (!row || !row.link || !row.name || !row.image || typeof row.price!=='number') return null;
+  return {link:row.link, name:row.name, label:shortProductName(row.name), image:row.image, price:row.price, priceText:priceText||String(row.price)};
+}
+export function heroShotMatches(shot, record) {
+  return Boolean(shot && record && shot.link===record.link && shot.name===record.name && shot.image===record.image && Number(shot.price)===Number(record.price));
+}
 export function cleanLink(s) {
   try {
     const u = new URL(s);
@@ -405,7 +422,7 @@ async function loadCatalogIndex(market, signal) {
   if (!Object.hasOwn(currencies,market)) return null;
   if (indexMemory.has(market)) return indexMemory.get(market);
   const url=new URL('./catalog-index/'+market+'.json', import.meta.url);
-  url.searchParams.set('v', '20261227-56');
+  url.searchParams.set('v', '20261227-62');
   let data=null;
   try {
     const response=await fetch(url,{signal,credentials:'omit',cache:'no-cache'});
@@ -690,39 +707,69 @@ function mount() {
   }
   function picturedRows() {
     const fresh=sourceRows.filter(row=>row.image && row.price && !row.stale && presentable(row));
-    return fresh.length>=4 ? fresh : sourceRows.filter(row=>row.image && row.price && presentable(row));
+    const rows=fresh.length>=4 ? fresh : sourceRows.filter(row=>row.image && row.price && presentable(row));
+    const rank=row=>{
+      const name=row.name||'';
+      if(/rebote|barrera|sudadera|hoodie|nataci/i.test(name)) return 5;
+      if(/ideapad|laptop|ray-ban|gafa|sunglass|wayfarer|vino|reserva|silla|taladro/i.test(name)) return 0;
+      if(/vevor|biombo/i.test(name)) return 1;
+      if((row.category||'')==='home' || (row.category||'')==='fashion' || (row.category||'')==='electronics') return 2;
+      return 3;
+    };
+    return [...rows].sort((a,b)=>rank(a)-rank(b));
   }
   function renderStorefront() {
     const pool=picturedRows();
     const stage=document.querySelector('[data-hero-stage]');
     if(stage) {
-      const shots=[];
-      for(const row of pool) {
-        if(shots.some(item=>item.category===row.category || item.image===row.image)) continue;
-        shots.push(row);
-        if(shots.length===3) break;
-      }
-      stage.replaceChildren(...shots.map((row, index)=>{
+      const feature=pool.find(row=>/ideapad slim 3i/i.test(row.name||''))
+        || pool.find(row=>/laptop|portátil|portatil|ideapad/i.test(row.name||''))
+        || pool[0];
+      const spotlight=pool.find(row=>row.link!==feature?.link && row.discount && /ray-ban|gafa|sunglass|wayfarer/i.test(row.name||''))
+        || pool.find(row=>row.link!==feature?.link && row.discount)
+        || pool.find(row=>row.link!==feature?.link);
+      const shots=[feature, spotlight].filter(Boolean);
+      const shotFigure=(row, kind)=>{
+        const record=heroShotRecord(row, formatPrice(row.price,currencies[market.value],language));
         const figure=document.createElement('figure');
-        figure.className=index===0 ? 'store-hero-shot is-feature' : 'store-hero-shot';
+        figure.className=kind==='feature' ? 'store-hero-shot is-feature' : 'store-hero-shot is-spotlight';
+        figure.dataset.heroLink=record.link;
+        figure.dataset.heroName=record.name;
+        figure.dataset.heroImage=record.image;
+        figure.dataset.heroPrice=String(record.price);
         const photo=storefrontPhoto(row);
         photo.loading='eager';
-        photo.alt=row.name;
+        photo.alt=record.name;
         photo.addEventListener('error',()=>figure.remove(),{once:true});
         const caption=document.createElement('figcaption');
         const name=document.createElement('span');
         name.className='store-hero-name';
         name.dir='auto';
-        name.textContent=row.name;
+        name.textContent=record.label;
         const price=document.createElement('span');
         price.className='store-hero-price';
         price.dir='ltr';
-        price.textContent=formatPrice(row.price,currencies[market.value],language);
+        price.textContent=record.priceText;
         caption.append(name, price);
         figure.append(photo, caption);
         figure.addEventListener('click',()=>openProductSheet(row));
         return figure;
-      }));
+      };
+      stage.replaceChildren(...(feature ? [shotFigure(feature, 'feature')] : []));
+      let spot=document.querySelector('[data-hero-spotlight]');
+      if(!spot) {
+        spot=document.createElement('aside');
+        spot.className='store-hero-spotlight';
+        spot.dataset.heroSpotlight='';
+        stage.closest('.hero-banner')?.after(spot);
+      }
+      if(spotlight) {
+        spot.hidden=false;
+        spot.replaceChildren(shotFigure(spotlight, 'spotlight'));
+      } else {
+        spot.hidden=true;
+        spot.replaceChildren();
+      }
       stage.dataset.heroLinks=shots.map(row=>row.link).join(' ');
     }
     for(const pill of pills) {
@@ -755,11 +802,15 @@ function mount() {
       more.dataset.homePickMore='';
       section.append(more);
     }
-    const heroRows=[...document.querySelectorAll('[data-hero-stage] .store-hero-shot')];
-    const heroLinks=new Set((document.querySelector('[data-hero-stage]')?.dataset.heroLinks||'').split(' ').filter(Boolean));
+    const heroRows=[...document.querySelectorAll('.store-hero-shot')];
+    const heroLinks=new Set([
+      ...(document.querySelector('[data-hero-stage]')?.dataset.heroLinks||'').split(' ').filter(Boolean),
+      ...heroRows.map(figure=>figure.dataset.heroLink).filter(Boolean)
+    ]);
     const heroImages=new Set(heroRows.map(figure=>figure.querySelector('img')?.src).filter(Boolean));
-    const heroNames=new Set(heroRows.map(figure=>normalize(figure.querySelector('.store-hero-name')?.textContent||'')).filter(Boolean));
-    const repeatsHero=row=>heroLinks.has(row.link) || heroImages.has(row.image) || heroNames.has(normalize(row.name||''));
+    const heroNames=new Set(heroRows.map(figure=>normalize(figure.dataset.heroName||figure.querySelector('.store-hero-name')?.textContent||'')).filter(Boolean));
+    const heroBrands=new Set(heroRows.map(figure=>normalize((figure.dataset.heroName||'').split(/\s+/)[0]||'')).filter(Boolean));
+    const repeatsHero=row=>heroLinks.has(row.link) || heroImages.has(row.image) || heroNames.has(normalize(row.name||'')) || (row.productType||'')==='swim' || /nataci[oó]n|swim|orinal|inodoro|commode/i.test(row.name||'');
     const promoCopy={
       es:{ad:'Publicidad', note:'Publicidad. Algunos enlaces son de afiliado. La tienda confirma el precio final.', store:'Ver tienda', home:'Hogar', glasses:'Gafas'},
       en:{ad:'Ad', note:'Advertising. Some links are affiliate links. The store confirms the final price.', store:'View store', home:'Home', glasses:'Glasses'},
@@ -780,6 +831,7 @@ function mount() {
     const picks=[];
     for(const row of pool) {
       if(repeatsHero(row) || promoLinks.has(row.link)) continue;
+      if(heroBrands.has(normalize((row.name||'').split(/\s+/)[0]||''))) continue;
       if(picks.some(item=>item.category===row.category) && picks.length<6) continue;
       picks.push(row);
       if(picks.length===8) break;
@@ -837,7 +889,8 @@ function mount() {
         copy.append(el('p', promoCopy.ad, 'promo-ad'));
         const glassesItem=/gafa|glasses|sunglass|cavalli|SJC177V/i.test(item.name||'');
         copy.append(el('p', index===0 ? promoCopy.home : (glassesItem ? promoCopy.glasses : (categoryLabels[item.category]||promoCopy.glasses)), 'promo-kicker'));
-        const title=el('h3', item.name, 'promo-title');
+        const title=el('h3', shortProductName(item.name), 'promo-title');
+        title.title=item.name;
         title.dir='auto';
         const meta=el('p','','promo-meta');
         meta.dir='ltr';

@@ -528,7 +528,9 @@ export function mountExperience(ctx) {
     const visibleTypes = showAllTypes || window.innerWidth < 800 ? types : types.slice(0, 7);
     const matches = assistReady ? assistMatchesNow() : [];
     const checked = catalogChecked();
-    const badges = checked && sameComparableType(matches) ? resultBadges(matches) : {lowest:null, discount:null};
+    const visibleMatches = matches.filter(row => priceIsFresh(row)).slice(0, 12);
+    const badgeRows = visibleMatches.length ? visibleMatches : matches;
+    const badges = checked && sameComparableType(badgeRows) ? resultBadges(badgeRows) : {lowest:null, discount:null};
     const rec = assistReady && checked ? recommendFromMatches(matches, assist.priority) : null;
     root.replaceChildren();
     const head = el('div','','assist-head');
@@ -1102,6 +1104,7 @@ export function mountExperience(ctx) {
     if (items.length>2 && window.innerWidth < 800) {
       const pager = el('p', '', 'compare-page-indicator');
       pager.dataset.comparePage = '';
+      pager.dir = 'ltr';
       pager.setAttribute('aria-live', 'polite');
       stage.append(pager);
     }

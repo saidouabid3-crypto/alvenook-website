@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {cleanLink,normalize,selectOffers,formatPrice} from '../assets/catalog.mjs';
+import {cleanLink,normalize,selectOffers,formatPrice,heroShotRecord,heroShotMatches,shortProductName} from '../assets/catalog.mjs';
 const es={name:'OPPO Reno 13 Pro',store:'OPPO',brand:'OPPO',countryCode:'es',availableCountries:['es'],currency:'EUR',normalizedCurrency:'EUR',publicVisible:true,visibleToUsers:true,admissionStatus:'approved',status:'active',isExpired:false,affiliateUrl:'https://example.com/reno',newPrice:100,priceAccuracy:'estimated'};
 test('formats Spanish prices with thousands grouping',()=>{
   assert.match(formatPrice(1399,'EUR','es'), /1\.399/);
@@ -331,6 +331,15 @@ test('fresh prices are recommended first and all-stale results stay labeled as r
   assert.equal(recorded.reason, 'recorded');
   assert.equal(recommendFromMatches(staleOnly, 'discount').reason, 'recorded');
   assert.equal(resultBadges(staleOnly).lowest, null);
+});
+test('hero image, title, price and link stay on the same product',()=>{
+  const laptop={link:'https://example.com/lenovo', name:'Lenovo IdeaPad Slim 3i Gen 11 (14" Intel) Procesador Intel Core 5', image:'https://cdn.example.com/lenovo.png', price:1218.42};
+  const glasses={link:'https://example.com/rayban', name:'Ray-Ban RB2140 WAYFARER', image:'https://cdn.example.com/rayban.jpg', price:153.3};
+  const shot=heroShotRecord(laptop, '1.218,42 €');
+  assert.equal(shot.label, 'Lenovo IdeaPad Slim 3i');
+  assert.equal(heroShotMatches({link:shot.link, name:shot.name, image:shot.image, price:shot.price}, shot), true);
+  assert.equal(heroShotMatches({link:glasses.link, name:laptop.name, image:glasses.image, price:glasses.price}, shot), false);
+  assert.equal(shortProductName(glasses.name), glasses.name);
 });
 test('local dashboard storage keeps old favorites and clears new keys',async()=>{
   const account=await import('../assets/account.mjs');
