@@ -45,7 +45,7 @@ export const productTypeCopy = {
 const SWIM_GOGGLES = /natacion|swim(?:ming)?(?:\s+goggles?)?|gafas de piscina|lunettes de natation|نظارات السباحة|نظاره سباحه/;
 
 const TYPE_RULES = [
-  ['glasses', /sunglasses|gafas de sol|lunettes de soleil|eyeglasses|vision care|\bgafas\b|\bglasses\b|\blunettes\b/],
+  ['glasses', /sunglasses|gafas de sol|lunettes de soleil|eyeglasses|vision care|\bgafas\b|\bglasses\b|\blunettes\b|ray ?ban|oakley|bolle|wayfarer|نظارات/],
   ['powerbanks', /power ?bank|batterie externe|bateria externa|batería externa/],
   ['chargers', /chargers?|chargeur|cargador|supervooc|adapter|adaptador/],
   ['bicycles', /bicycles?|cityrad|trekkingrad|\bbike\b|bicicleta|\be-?bike/],
@@ -280,7 +280,7 @@ export function comparisonNameType(items = []) {
 
 export function defaultComparisonName(type, language, date = new Date()) {
   const label = productTypeLabel(type || 'other', language);
-  const stamp = date.toLocaleDateString(language === 'ar' ? 'ar' : language === 'fr' ? 'fr-FR' : language === 'en' ? 'en-GB' : 'es-ES');
+  const stamp = date.toLocaleDateString(language === 'ar' ? 'ar-u-nu-latn' : language === 'fr' ? 'fr-FR' : language === 'en' ? 'en-GB' : 'es-ES').replace(/[\u200e\u200f\u061c]/g, '');
   if (language === 'en') return `Comparison of ${label} · ${stamp}`.slice(0, 60);
   if (language === 'fr') return `Comparaison de ${label} · ${stamp}`.slice(0, 60);
   if (language === 'ar') return `مقارنة ${label} · ${stamp}`.slice(0, 60);

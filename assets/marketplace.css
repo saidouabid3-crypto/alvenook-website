@@ -1251,7 +1251,7 @@ html, body { max-width: 100%; overflow-x: clip; }
   align-content: start;
 }
 .assist-side h3, .account-main h3 { margin: 0.35rem 0 0; font-size: 1.05rem; }
-.assist-side input, .assist-side select, .account-prefs input, .account-prefs select, .account-tools input, .account-tools select {
+.assist-side input, .assist-side select, .account-prefs input:not([type="checkbox"]), .account-prefs select, .account-tools input, .account-tools select {
   min-height: 48px;
   width: 100%;
   border: 1px solid #E5E7EB;
@@ -1328,7 +1328,7 @@ html, body { max-width: 100%; overflow-x: clip; }
 .saved-grid .assist-card img, .saved-grid .assist-fallback { height: 88px; padding: 8px; }
 .saved-extra { grid-column: 1 / -1; display: grid; gap: 0.4rem; }
 .saved-extra label { display: flex; align-items: flex-start; gap: 0.45rem; }
-.saved-extra button, .saved-compare button:not(.assist-go), .account-tools button, .account-page button:not(.assist-go):not(.danger-btn):not(.catalog-details):not(.catalog-compare):not(.assist-title):not(.saved-media):not(.assist-fav):not(.assist-photo):not(.saved-remove), .compare-bar > button:not(.assist-go) {
+.saved-extra button, .saved-compare button:not(.assist-go), .account-tools button, .account-page button:not(.assist-go):not(.danger-btn):not(.catalog-details):not(.catalog-compare):not(.assist-title):not(.saved-media):not(.assist-fav):not(.assist-photo):not(.saved-remove):not(.recent-name):not(.recent-thumb), .compare-bar > button:not(.assist-go) {
   min-height: 44px;
   border: 1px solid #D1D5DB;
   border-radius: 999px;
@@ -2133,7 +2133,7 @@ body.focus-panel .account-page { display: block; }
   padding: 6px;
   box-sizing: border-box;
 }
-.type-tile-photo img.photo-blend { mix-blend-mode: multiply; }
+.type-tile-photo img.photo-blend { mix-blend-mode: normal; }
 .type-tile-label { font-size: 0.78rem; font-weight: 750; text-align: center; }
 .type-tile .type-count { font-size: 0.68rem; color: #6B7280; font-weight: 700; }
 .type-tile[aria-pressed="true"] {
@@ -3110,9 +3110,9 @@ body.has-compare-bar #asistente { padding-bottom: 7.5rem; }
 .compare-save { min-width: 0; }
 .compare-stage {
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.1rem;
-  align-items: end;
+  align-items: stretch;
   margin-top: 1.2rem;
 }
 .compare-stage-plain { grid-template-columns: minmax(0, 1fr); }
@@ -3295,7 +3295,7 @@ body.has-compare-bar #asistente { padding-bottom: 7.5rem; }
 }
 .recent-name { font: inherit; font-size: 0.82rem; font-weight: 650; color: #111827; cursor: pointer; }
 .recent-store { margin: 0.1rem 0 0; color: #6B7280; font-size: 0.74rem; }
-.compare-bar .dock-text { color: #374151; font-size: 0.82rem; font-weight: 650; white-space: nowrap; }
+.compare-bar .dock-text { display: none; }
 .compare-bar .compare-clear { background: transparent; border: 0; color: #6B7280; }
 
 @media (max-width: 1100px) {
@@ -3840,10 +3840,9 @@ body.has-compare-bar #asistente { padding-bottom: 7.5rem; }
 .budget-field { min-width: 0; max-width: 11rem; }
 .budget-field > span:first-child {
   display: block;
-  max-width: 11rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 14rem;
+  white-space: normal;
+  line-height: 1.25;
 }
 .budget-slider-wrap { min-width: 0; flex: 1 1 auto; }
 .budget-right, .priority-switch { flex: none; }
@@ -3852,6 +3851,8 @@ body.has-compare-bar #asistente { padding-bottom: 7.5rem; }
   align-items: center;
   gap: 0.3rem;
   width: auto;
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 .assist-toolbar .budget-value-box input,
 .budget-value-box input.budget-amount {
@@ -4051,9 +4052,9 @@ body.has-compare-bar #asistente { padding-bottom: 7.5rem; }
 }
 .compare-winner, .compare-tag {
   min-height: 1.5rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
   max-width: 100%;
 }
 .compare-scroll-hint {
@@ -4177,8 +4178,9 @@ body.has-compare-bar #asistente { padding-bottom: 7.5rem; }
     padding-inline-end: 1.4rem;
   }
   .compare-hero {
-    flex: 0 0 calc(46% - 0.2rem);
+    flex: 0 0 calc(50% - 0.7rem);
     padding: 0.65rem;
+    overflow: hidden;
   }
   .compare-hero-photo { height: 148px; padding: 8px; }
   .compare-hero strong { min-height: 2.4em; }

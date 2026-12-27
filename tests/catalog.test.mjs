@@ -254,6 +254,8 @@ test('portable accessories are not classified as laptops',async()=>{
   assert.equal(inferProductType({name:'Remelluri Reserva', categoryName:'Vino'}),'wine');
   assert.equal(inferProductType({name:'Gafas de natación', productType:'sunglasses'}),'swim');
   assert.equal(inferProductType({name:'Ray-Ban gafas de sol RB2140'}),'glasses');
+  assert.equal(inferProductType({name:'Ray-Ban RB2140 WAYFARER'}),'glasses');
+  assert.equal(inferProductType({name:'Oakley OY8012'}),'glasses');
   const {assistantMatches}=await import('../assets/shop.mjs');
   const eyewear=[
     {name:'Gafas de natación', store:'Aiper', link:'https://example.com/swim', price:28, productType:'sunglasses'},
@@ -320,8 +322,11 @@ test('fresh prices are recommended first and all-stale results stay labeled as r
   const dealPick=recommendFromMatches(mixed, 'discount');
   assert.equal(dealPick.row.name, 'Oakley fresh');
   assert.equal(dealPick.reason, 'discount');
-  assert.equal(resultBadges(mixed).lowest, null);
-  assert.deepEqual(resultBadges(mixed.map(row=>({...row, productType:'glasses'}))).lowest, ['https://example.com/bolle']);
+  assert.deepEqual(resultBadges(mixed).lowest, ['https://example.com/bolle']);
+  assert.equal(resultBadges([
+    {name:'Bolle fresh', store:'S', link:'https://example.com/bolle', price:64, feedUpdatedAt:'2026-12-24T10:17:05.000Z'},
+    {name:'Unlabeled item', store:'S', link:'https://example.com/other', price:70, feedUpdatedAt:'2026-12-24T10:17:05.000Z'}
+  ]).lowest, null);
   const staleOnly=[
     {name:'Later stale', store:'S', link:'https://example.com/later', price:70, stale:true, feedUpdatedAt:'2026-11-16T10:02:42.000Z'},
     {name:'Lowest stale', store:'S', link:'https://example.com/low', price:60, stale:true, feedUpdatedAt:'2026-10-06T11:30:45.000Z'}

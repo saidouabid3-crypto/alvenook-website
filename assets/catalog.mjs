@@ -422,7 +422,7 @@ async function loadCatalogIndex(market, signal) {
   if (!Object.hasOwn(currencies,market)) return null;
   if (indexMemory.has(market)) return indexMemory.get(market);
   const url=new URL('./catalog-index/'+market+'.json', import.meta.url);
-  url.searchParams.set('v', '20261227-76');
+  url.searchParams.set('v', '20261227-96');
   let data=null;
   try {
     const response=await fetch(url,{signal,credentials:'omit',cache:'no-cache'});
@@ -559,7 +559,11 @@ function mount() {
   const oldPriceText=oldPriceCopy[language]||oldPriceCopy.es;
   const countLabel=(n)=>n+' '+(n===1?(t[8]||t[6]):t[6]);
   const categoryLabels=catalogCategoryCopy[language]||catalogCategoryCopy.es;
-  const clock=new Intl.DateTimeFormat(language,{dateStyle:'short',timeStyle:'short'});
+  const clockLocale=language==='ar'?'en-GB':language;
+  const clockFormat=new Intl.DateTimeFormat(clockLocale, language==='ar'
+    ? {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:false}
+    : {dateStyle:'short', timeStyle:'short'});
+  const clock={format(date){ return clockFormat.format(date).replace(/[\u200e\u200f\u061c]/g,''); }};
   const params = new URLSearchParams(location.search);
   if (Object.hasOwn(currencies,params.get('market'))) market.value=params.get('market');
   input.value=(params.get('q')||'').slice(0,100);
@@ -777,7 +781,11 @@ function mount() {
         offer.href=record.link;
         offer.target='_blank';
         offer.rel='sponsored nofollow noopener noreferrer';
-        offer.textContent=(language==='en'?'View offer · ':language==='fr'?'Voir l’offre · ':language==='ar'?'عرض العرض · ':'Ver oferta · ')+record.priceText;
+        offer.append(document.createTextNode(language==='en'?'View offer · ':language==='fr'?'Voir l’offre · ':language==='ar'?'عرض العرض · ':'Ver oferta · '));
+        const offerPrice=document.createElement('bdi');
+        offerPrice.dir='ltr';
+        offerPrice.textContent=String(record.priceText||'').replace(/[\u200e\u200f\u061c]/g,'');
+        offer.append(offerPrice);
         panel.append(top, figure, offer);
         spot.hidden=false;
         spot.replaceChildren(panel);
@@ -1036,7 +1044,51 @@ function mount() {
     const base=activeFilters() && (category?.value || retailer?.value) ?
       (countLabel(rows.length)+' · '+currencies[market.value]+'. '+t[7]) : notice;
     const fresh=sourceRows.length ? catalogFreshnessText(sourceRows, language, date => clock.format(date)) : '';
-    status.textContent=fresh ? base+' '+fresh : base;
+    const text=fresh ? base+' '+fresh : base;
+    if(!status) return;
+    if(language!=='ar') status.textContent=text;
+    else {
+      status.replaceChildren();
+      status.dir='rtl';
+      const stamp=sourceRows.length && latestFeedStamp(sourceRows) ? clock.format(new Date(latestFeedStamp(sourceRows))) : '';
+      const marker='أحدث سعر في التغذية:';
+      const appendNumbers=(target, value)=>{
+        const re=/[0-9][0-9:./,\s€$%–-]*[0-9%€$]|[0-9]+/g;
+        let last=0;
+        for(const match of value.matchAll(re)) {
+          if(match.index>last) target.append(document.createTextNode(value.slice(last, match.index)));
+          const bdi=document.createElement('bdi');
+          bdi.dir='ltr';
+          bdi.textContent=match[0];
+          target.append(bdi);
+          last=match.index+match[0].length;
+        }
+        if(last<value.length) target.append(document.createTextNode(value.slice(last)));
+      };
+      const addLine=(fill)=>{
+        const line=document.createElement('span');
+        line.className='status-line';
+        fill(line);
+        status.append(line);
+      };
+      if(stamp && text.includes(marker) && text.includes(stamp)) {
+        const at=text.indexOf(marker);
+        const before=text.slice(0, at).trim();
+        const after=text.slice(at+marker.length).trim();
+        const stampAt=after.indexOf(stamp);
+        const tail=stampAt>=0 ? after.slice(stampAt+stamp.length).replace(/^\.\s*/, '').trim() : after;
+        if(before) addLine(line=>appendNumbers(line, before));
+        addLine(line=>{
+          line.append(document.createTextNode(marker+' '));
+          const when=document.createElement('bdi');
+          when.dir='ltr';
+          when.className='catalog-stamp';
+          when.textContent=stamp;
+          line.append(when, document.createTextNode('.'));
+        });
+        if(tail) addLine(line=>appendNumbers(line, tail));
+      } else addLine(line=>appendNumbers(line, text));
+    }
   }
   function displayArt(kind) {
     const decor=el('div','','catalog-art'); decor.dataset.kind=kind; decor.setAttribute('aria-hidden','true');
@@ -1151,6 +1203,7 @@ function mount() {
     addMeta(copy.market, (market.value==='us'?'US · USD':'ES · EUR'));
     const rowStamp=row.feedUpdatedAt ? clock.format(new Date(row.feedUpdatedAt)) : (language==='en'?'Not available':language==='fr'?'Non disponible':language==='ar'?'غير متوفر':'No disponible');
     addMeta(copy.stamp, rowStamp);
+    if (row.feedUpdatedAt) meta.lastElementChild.dir = 'ltr';
     addMeta(copy.ref, row.oldPrice?formatPrice(row.oldPrice,currencies[market.value],language):copy.none);
     if(row.ean || row.gtin) addMeta(language==='en'?'Barcode':language==='fr'?'Code-barres':language==='ar'?'الرمز الشريطي':'Código de barras', row.ean || row.gtin);
     const historyBox=document.createElement('div');
@@ -1214,7 +1267,7 @@ function mount() {
         for(const point of state.points) {
           const item=document.createElement('li');
           const stamp=new Date(point.date);
-          item.textContent=(Number.isNaN(stamp.getTime())?point.date:stamp.toLocaleDateString(language==='ar'?'ar-u-nu-latn':language==='fr'?'fr-FR':language==='en'?'en-GB':'es-ES'))+' · '+formatPrice(point.newPrice, currencies[market.value], language);
+          item.textContent=(Number.isNaN(stamp.getTime())?point.date:stamp.toLocaleDateString(language==='ar'?'ar-u-nu-latn':language==='fr'?'fr-FR':language==='en'?'en-GB':'es-ES').replace(/[\u200e\u200f\u061c]/g,''))+' · '+formatPrice(point.newPrice, currencies[market.value], language);
           list.append(item);
         }
         box.append(list);
@@ -1281,8 +1334,8 @@ function mount() {
       media.append(img);
       media.addEventListener('click',()=>openProductSheet(row));
     }
-    if(row.stale) body.append(el('span', language==='en'?'Price older than 30 days':language==='fr'?'Prix de plus de 30 jours':language==='ar'?'سعر أقدم من 30 يوماً':'Precio de hace más de 30 días','stale-tag'));
     body.append(media);
+    if(row.stale) body.append(el('span', language==='en'?'Price older than 30 days':language==='fr'?'Prix de plus de 30 jours':language==='ar'?'سعر أقدم من 30 يوماً':'Precio de hace más de 30 días','stale-tag'));
     if(row.price) {
       const priceRow=el('div','','catalog-price-row');
       const price=el('p',formatPrice(row.price,currencies[market.value],language),'catalog-price');price.dir='ltr';
@@ -1563,7 +1616,17 @@ function mount() {
       : language==='ar'
       ? ['كل الأسعار','حتى 50 '+symbol,'50 '+symbol+' – 200 '+symbol,'200 '+symbol+' – 500 '+symbol,'أكثر من 500 '+symbol]
       : ['Cualquier precio','Hasta 50 '+symbol,'50 '+symbol+' – 200 '+symbol,'200 '+symbol+' – 500 '+symbol,'Más de 500 '+symbol];
-    document.querySelectorAll('[data-price-label]').forEach((node,i)=>{ if(labels[i]) node.textContent=labels[i]; });
+    document.querySelectorAll('[data-price-label]').forEach((node,i)=>{
+      if(!labels[i]) return;
+      if(language!=='ar' || !/\d/.test(labels[i])) { node.textContent=labels[i]; return; }
+      const match=labels[i].match(/^(.*?)(\d.*)$/);
+      node.replaceChildren();
+      if(match[1]) node.append(document.createTextNode(match[1]));
+      const bdi=document.createElement('bdi');
+      bdi.dir='ltr';
+      bdi.textContent=match[2];
+      node.append(bdi);
+    });
   }
   updatePriceLabels();
   updateTrust();
