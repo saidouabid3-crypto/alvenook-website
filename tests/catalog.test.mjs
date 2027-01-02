@@ -338,7 +338,7 @@ test('fresh prices are recommended first and all-stale results stay labeled as r
   assert.equal(resultBadges(staleOnly).lowest, null);
 });
 test('lowest-price comparison badge requires the same product', async () => {
-  const {sameComparedProduct, comparisonShowsPriceWinner}=await import('../assets/shop.mjs');
+  const {sameComparedProduct, comparisonShowsPriceWinner, comparisonShowsSimilarNote}=await import('../assets/shop.mjs');
   assert.equal(sameComparedProduct([
     {name:'Ray-Ban RB2140 WAYFARER', brand:'Ray-Ban', ean:'805289346944'},
     {name:'Ray-Ban Wayfarer Classic', brand:'Ray-Ban', gtin:'805289346944'}
@@ -346,7 +346,7 @@ test('lowest-price comparison badge requires the same product', async () => {
   assert.equal(sameComparedProduct([
     {name:'OPPO Magnetic Power Bank Air 5000mAh', brand:'OPPO'},
     {name:'OPPO Magnetic Power Bank Air 5000mAh', brand:'OPPO'}
-  ]), true);
+  ]), false);
   assert.equal(sameComparedProduct([
     {name:'REX Commuter S*2', brand:'REX'},
     {name:'Ray-Ban RB2140 WAYFARER', brand:'Ray-Ban'}
@@ -365,16 +365,36 @@ test('lowest-price comparison badge requires the same product', async () => {
   ];
   assert.equal(comparisonShowsPriceWinner(sameOffer), true);
   assert.equal(comparisonShowsPriceWinner(unrelated), false);
+  assert.equal(comparisonShowsSimilarNote(unrelated), false);
 });
 test('price winner UI is allowed only for the same compared product', async () => {
-  const {comparisonShowsPriceWinner}=await import('../assets/shop.mjs');
-  assert.equal(comparisonShowsPriceWinner([
+  const {comparisonShowsPriceWinner, comparisonShowsSimilarNote, productPackQuantity}=await import('../assets/shop.mjs');
+  const identicalEan = [
     {name:'REX Commuter S*2', brand:'REX', ean:'12345678', price:1900},
     {name:'REX Commuter S*2', brand:'REX', ean:'12345678', price:1850}
-  ]), true);
-  assert.equal(comparisonShowsPriceWinner([
+  ];
+  const sameModelDifferentPack = [
+    {name:'Aiper IrriSense 2', brand:'Aiper', id:'impact_19975_25243_2PCSWR_799534958527754240', link:'https://aiper.store/es/products/aiper-irrisense-2-sistema-de-riego-inteligente', price:699},
+    {name:'Aiper IrriSense 2', brand:'Aiper', id:'impact_19975_25243_4PCSWR_804426222309089280', link:'https://aiper.store/es/products/aiper-irrisense-2-4-pack', price:1329}
+  ];
+  const unrelated = [
     {name:'100% Seda De Morera Lavable Camisón Corto', brand:'SilkSilky', price:79.95},
     {name:'REX Commuter S*2', brand:'REX', price:1900}
+  ];
+  assert.equal(comparisonShowsPriceWinner(identicalEan), true);
+  assert.equal(productPackQuantity(sameModelDifferentPack[0]), 2);
+  assert.equal(productPackQuantity(sameModelDifferentPack[1]), 4);
+  assert.equal(comparisonShowsPriceWinner(sameModelDifferentPack), false);
+  assert.equal(comparisonShowsSimilarNote(sameModelDifferentPack), true);
+  assert.equal(comparisonShowsPriceWinner(unrelated), false);
+  assert.equal(comparisonShowsSimilarNote(unrelated), false);
+  assert.equal(comparisonShowsPriceWinner([
+    {name:'Cotton socks pack of 2', brand:'Alvenook'},
+    {name:'Cotton socks 2 uds', brand:'Alvenook'}
+  ]), true);
+  assert.equal(comparisonShowsPriceWinner([
+    {name:'Cotton socks pack of 2', brand:'Alvenook'},
+    {name:'Cotton socks set of 4', brand:'Alvenook'}
   ]), false);
 });
 test('hero image, title, price and link stay on the same product',()=>{

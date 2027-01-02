@@ -212,18 +212,93 @@ export function normalizedModel(row) {
   return name;
 }
 
+function decodeFeedText(value) {
+  const raw = String(value ?? '');
+  try { return decodeURIComponent(raw.replace(/\+/g, ' ')); } catch { return raw; }
+}
+
+function packCountsIn(text) {
+  const raw = decodeFeedText(text).toLowerCase();
+  const hay = normalize(raw);
+  if (!hay && !raw) return [];
+  const found = new Set();
+  const sources = [hay, raw.replace(/[^a-z0-9]+/g, ' ')];
+  const patterns = [
+    /\b(?:pack|paquete|lot|set)\s+(?:of|de)\s+(\d{1,3})\b/g,
+    /\b(\d{1,3})\s+(?:pack|packs|pcs|pc|uds|ud|unidades|unidad|units|unit|piezas|pieza|pieces|piece)\b/g,
+    /\bx\s*(\d{1,3})\b/g,
+    /\b(\d{1,3})\s*x\b/g,
+    /\b(\d{1,3})pcs[a-z0-9]*/g
+  ];
+  for (const source of sources) {
+    for (const pattern of patterns) {
+      pattern.lastIndex = 0;
+      let match;
+      while ((match = pattern.exec(source))) {
+        const count = Number(match[1]);
+        if (count >= 1 && count <= 100) found.add(count);
+      }
+    }
+  }
+  return [...found];
+}
+
+export function productPackQuantity(row) {
+  const counts = new Set();
+  for (const field of [row?.name, row?.size, row?.id, row?.sku, row?.link]) {
+    for (const count of packCountsIn(field)) counts.add(count);
+  }
+  return counts.size === 1 ? [...counts][0] : null;
+}
+
+export function productCapacity(row) {
+  const hay = normalize([row?.name, row?.size].filter(Boolean).join(' '));
+  const match = hay.match(/\b(\d+(?:\.\d+)?)\s*(mah|ah|ml|cl|gb|tb|wh|kg)\b/) || hay.match(/\b(\d+(?:\.\d+)?)\s*(l|g)\b/);
+  return match ? match[1] + match[2] : '';
+}
+
+export function comparisonModelKey(row) {
+  return normalizedModel(row)
+    .replace(/\b(?:pack|paquete|lot|set)\s+(?:of|de)\s+\d{1,3}\b/g, ' ')
+    .replace(/\b\d{1,3}\s+(?:pack|packs|pcs|pc|uds|ud|unidades|unidad|units|unit|piezas|pieza|pieces|piece)\b/g, ' ')
+    .replace(/\bx\s*\d{1,3}\b/g, ' ')
+    .replace(/\b\d{1,3}\s*x\b/g, ' ')
+    .replace(/\b\d+(?:\.\d+)?\s*(?:mah|ah|ml|cl|gb|tb|wh|kg|g|l)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function variantSignature(row) {
+  const pack = productPackQuantity(row);
+  if (!pack) return '';
+  return [pack, productCapacity(row), normalize(row?.size || '')].join('|');
+}
+
+export function sameComparedModel(rows) {
+  const items = (rows || []).filter(Boolean);
+  if (items.length < 2) return false;
+  const models = items.map(comparisonModelKey);
+  if (models.some(model => model.split(' ').filter(Boolean).length < 2)) return false;
+  return models.every(model => model === models[0]);
+}
+
 export function sameComparedProduct(rows) {
   const items = (rows || []).filter(Boolean);
   if (items.length < 2) return false;
   const codes = items.map(productBarcode);
   if (codes.every(Boolean)) return codes.every(code => code === codes[0]);
-  const models = items.map(normalizedModel);
-  if (models.some(model => model.split(' ').filter(Boolean).length < 2)) return false;
-  return models.every(model => model === models[0]);
+  if (!sameComparedModel(items)) return false;
+  const signatures = items.map(variantSignature);
+  if (signatures.some(signature => !signature)) return false;
+  return signatures.every(signature => signature === signatures[0]);
 }
 
 export function comparisonShowsPriceWinner(rows) {
   return sameComparedProduct(rows);
+}
+
+export function comparisonShowsSimilarNote(rows) {
+  return !sameComparedProduct(rows) && sameComparedModel(rows);
 }
 
 export function euroSavings(row) {

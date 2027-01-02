@@ -1,7 +1,7 @@
-import {featuredPartnerAds, sidebarPartnerAd, partnerCopy, partnerLabel, isSafePartnerAd} from './partners.mjs?v=20261227-99';
-import {readAccount, writeAccount, clearAccount, clearLocalData, accountInitials, readFavorites, toggleFavorite, toggleFavoriteState, removeFavorite, isFavorite, browserStorage, createAccountStore, setFavoriteWatch, recordRecent, favoriteMarket} from './account.mjs?v=20261227-99';
-import {inferProductType} from './shop.mjs?v=20261227-99';
-import {mountExperience} from './experience.mjs?v=20261227-99';
+import {featuredPartnerAds, sidebarPartnerAd, partnerCopy, partnerLabel, isSafePartnerAd} from './partners.mjs?v=20261227-100';
+import {readAccount, writeAccount, clearAccount, clearLocalData, accountInitials, readFavorites, toggleFavorite, toggleFavoriteState, removeFavorite, isFavorite, browserStorage, createAccountStore, setFavoriteWatch, recordRecent, favoriteMarket} from './account.mjs?v=20261227-100';
+import {inferProductType} from './shop.mjs?v=20261227-100';
+import {mountExperience} from './experience.mjs?v=20261227-100';
 const storage = typeof document !== 'undefined' ? browserStorage() : null;
 const accountStore = storage ? createAccountStore(storage) : null;
 const livePrices = new Map();
@@ -422,7 +422,7 @@ async function loadCatalogIndex(market, signal) {
   if (!Object.hasOwn(currencies,market)) return null;
   if (indexMemory.has(market)) return indexMemory.get(market);
   const url=new URL('./catalog-index/'+market+'.json', import.meta.url);
-  url.searchParams.set('v', '20261227-99');
+  url.searchParams.set('v', '20261227-100');
   let data=null;
   try {
     const response=await fetch(url,{signal,credentials:'omit',cache:'no-cache'});
