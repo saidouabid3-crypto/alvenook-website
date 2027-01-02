@@ -4,13 +4,13 @@ import {
   clearRecent, readActiveCompare, writeActiveCompare, readComparisons, saveComparison,
   renameComparison, removeComparison, readAssistant, writeAssistant, readPrefs, writePrefs,
   storageWritable
-} from './account.mjs?v=20261227-98';
+} from './account.mjs?v=20261227-99';
 import {
   COMPARE_LIMIT, assistantMatches, orderAssistantResults, recommendFromMatches, resultBadges, priceIsFresh,
   cheapestAboveBudget, typesFromRows, compareCompatibility, priceDelta, lowestComparablePrice,
   comparisonDiffers, comparisonNameType, defaultComparisonName, rowProductType, productTypeLabel, productTypeCopy, parseAmount,
-  groupRecentByDay, sameComparableType, sameComparedProduct, euroSavings
-} from './shop.mjs?v=20261227-98';
+  groupRecentByDay, sameComparableType, comparisonShowsPriceWinner, euroSavings
+} from './shop.mjs?v=20261227-99';
 
 const currencies = Object.freeze({es:'EUR', us:'USD'});
 function formatPrice(n, currency, language) {
@@ -58,7 +58,7 @@ const copy = {
     compareTitle:'Comparar productos', saveCompare:'Guardar comparación', saveCompareShort:'Guardar', addProduct:'Añadir producto',
     diffsOnly:'Mostrar solo diferencias', notAvailable:'No disponible', withinBudget:'Dentro del presupuesto',
     overBudget:'Supera el presupuesto en {amount}', lowestNote:'Más barato', samePrice:'Mismo precio',
-    lowestApprox:'Precio más bajo según los datos disponibles', similarNote:'Comparación de productos similares, no del mismo artículo en varias tiendas.',
+    lowestApprox:'Precio más bajo según los datos disponibles', similarNote:'Comparación de productos similares, no del mismo artículo en varias tiendas.', distinctCompareNote:'Productos distintos: comparamos características, no hay ganador de precio.',
     limitCompare:'Puedes comparar hasta 3 productos. Quita uno para añadir otro.',
     typeClash:'Estos productos son de tipos distintos.', cancel:'Cancelar', newCompare:'Empezar una comparación nueva',
     unconfirmed:'No podemos confirmar que estos productos sean similares. ¿Compararlos de todos modos?',
@@ -137,7 +137,7 @@ copy.en = {...copy.es,
   compareTitle:'Compare products', saveCompare:'Save comparison', saveCompareShort:'Save', addProduct:'Add product',
   diffsOnly:'Show differences only', notAvailable:'Not available', withinBudget:'Within budget',
   overBudget:'Over budget by {amount}', lowestNote:'Cheapest', samePrice:'Same price',
-  lowestApprox:'Lowest price according to the available data', similarNote:'Comparison of similar products, not the same item across stores.',
+  lowestApprox:'Lowest price according to the available data', similarNote:'Comparison of similar products, not the same item across stores.', distinctCompareNote:'Different products: we compare features, and there is no price winner.',
   limitCompare:'You can compare up to 3 products. Remove one to add another.',
   typeClash:'These products are different types.', cancel:'Cancel', newCompare:'Start a new comparison',
   unconfirmed:'We cannot confirm that these products are similar. Compare them anyway?',
@@ -215,7 +215,7 @@ copy.fr = {...copy.es,
   compareTitle:'Comparer les produits', saveCompare:'Enregistrer la comparaison', saveCompareShort:'Enregistrer', addProduct:'Ajouter un produit',
   diffsOnly:'Seulement les différences', notAvailable:'Non disponible', withinBudget:'Dans le budget',
   overBudget:'Dépasse le budget de {amount}', lowestNote:'Moins cher', samePrice:'Même prix',
-  lowestApprox:'Prix le plus bas selon les données disponibles', similarNote:'Comparaison de produits similaires, pas du même article dans plusieurs boutiques.',
+  lowestApprox:'Prix le plus bas selon les données disponibles', similarNote:'Comparaison de produits similaires, pas du même article dans plusieurs boutiques.', distinctCompareNote:'Produits différents : nous comparons les caractéristiques, il n’y a pas de gagnant de prix.',
   limitCompare:'Vous pouvez comparer jusqu’à 3 produits. Retirez-en un pour en ajouter un autre.',
   typeClash:'Ces produits sont de types différents.', cancel:'Annuler', newCompare:'Commencer une nouvelle comparaison',
   unconfirmed:'Nous ne pouvons pas confirmer que ces produits sont similaires. Les comparer quand même ?',
@@ -293,7 +293,7 @@ copy.ar = {...copy.es,
   compareTitle:'مقارنة المنتجات', saveCompare:'حفظ المقارنة', saveCompareShort:'حفظ', addProduct:'إضافة منتج',
   diffsOnly:'إظهار الاختلافات فقط', notAvailable:'غير متوفر', withinBudget:'ضمن الميزانية',
   overBudget:'يتجاوز الميزانية بمقدار {amount}', lowestNote:'الأرخص', samePrice:'نفس السعر',
-  lowestApprox:'أقل سعر حسب البيانات المتاحة', similarNote:'مقارنة منتجات متشابهة، وليست المنتج نفسه في عدة متاجر.',
+  lowestApprox:'أقل سعر حسب البيانات المتاحة', similarNote:'مقارنة منتجات متشابهة، وليست المنتج نفسه في عدة متاجر.', distinctCompareNote:'منتجات مختلفة: نقارن الخصائص، ولا يوجد فائز في السعر.',
   limitCompare:'يمكنك مقارنة 3 منتجات كحد أقصى. أزل واحداً لإضافة آخر.',
   typeClash:'هذه المنتجات من أنواع مختلفة.', cancel:'إلغاء', newCompare:'بدء مقارنة جديدة',
   unconfirmed:'لا يمكننا تأكيد أن هذه المنتجات متشابهة. هل تريد مقارنتها على أي حال؟',
@@ -1142,7 +1142,8 @@ export function mountExperience(ctx) {
     requestPriceRefresh(items);
     const head = el('div','','compare-head');
     const typeLabel = items[0] ? productTypeLabel(rowProductType(items[0]), ctx.language) : '';
-    head.append(el('p', [t.compareTitle, typeLabel, ctx.formatMarket()].filter(Boolean).join(' · '), 'assist-kicker'), el('h2', t.compareTitle), el('p', t.similarNote, 'assist-note'));
+    const sameProduct = comparisonShowsPriceWinner(items);
+    head.append(el('p', [t.compareTitle, typeLabel, ctx.formatMarket()].filter(Boolean).join(' · '), 'assist-kicker'), el('h2', t.compareTitle), el('p', sameProduct ? t.similarNote : t.distinctCompareNote, 'assist-note'));
     const tools = el('div','','compare-tools');
     const diffs = document.createElement('label');
     diffs.className = 'compare-diff toggle-pill';
@@ -1163,7 +1164,6 @@ export function mountExperience(ctx) {
     const freshLow = lowestComparablePrice(items.filter(row => priceIsFresh(row)));
     const decisionLow = freshLow ?? low;
     const tied = items.filter(item => item.price===decisionLow).length > 1;
-    const sameProduct = sameComparedProduct(items);
     const stage = el('div','','compare-stage');
     stage.style.setProperty('--compare-cols', String(items.length));
     if (!assist.maxPrice) stage.classList.add('compare-stage-plain');
@@ -1244,11 +1244,11 @@ export function mountExperience(ctx) {
     const missing = '—';
     const bestSave = Math.max(0, ...items.map(row => euroSavings(row)));
     const priceRows = [
-      [t.vsLowest, items.map(row => {
+      ...(sameProduct ? [[t.vsLowest, items.map(row => {
         if (!row.price || low===null) return missing;
         if (row.price!==low) return '+'+money(row.price-low);
         return items.filter(item => item.price===low).length > 1 ? t.samePrice : t.lowestNote;
-      }), 'diff'],
+      }), 'diff']] : []),
       [t.saveVsOld, items.map(row => row.oldPrice && row.price && row.oldPrice>row.price ? {amount: money(row.oldPrice-row.price), pct: row.discount || Math.round((1-row.price/row.oldPrice)*100)} : missing), 'save'],
       [t.budgetFit, items.map(row => {
         if (!row.price || !assist.maxPrice) return missing;
@@ -1321,8 +1321,8 @@ export function mountExperience(ctx) {
             cell.append(meter);
           } else if (typeof value==='string' && /\d/.test(value)) cell.append(/[\u0600-\u06FF]/.test(value) ? mixedText(value) : ltrValue(value));
           else cell.textContent = value;
-          if (kind==='save' && bestSave > 0 && euroSavings(items[i]) === bestSave) cell.classList.add('is-save');
-          if (kind==='diff' && items[i].price===low) cell.classList.add('is-low');
+          if (sameProduct && kind==='save' && bestSave > 0 && euroSavings(items[i]) === bestSave) cell.classList.add('is-save');
+          if (sameProduct && kind==='diff' && items[i].price===low) cell.classList.add('is-low');
           line.append(cell);
         });
         board.append(line);

@@ -1203,8 +1203,14 @@ body.has-compare-bar #asistente {
 }
 
 @media (max-width: 799px) {
-  .compare-head .assist-note,
   .compare-head .assist-kicker { display: none; }
+
+  .compare-head .assist-note {
+    display: block;
+    margin: 0.35rem 0 0;
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
 
   .compare-head h2 { font-size: 1.25rem; margin: 0; }
 

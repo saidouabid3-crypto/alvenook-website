@@ -222,6 +222,10 @@ export function sameComparedProduct(rows) {
   return models.every(model => model === models[0]);
 }
 
+export function comparisonShowsPriceWinner(rows) {
+  return sameComparedProduct(rows);
+}
+
 export function euroSavings(row) {
   if (!row || typeof row.price !== 'number' || typeof row.oldPrice !== 'number' || row.oldPrice <= row.price) return 0;
   return Math.round((row.oldPrice - row.price) * 100) / 100;

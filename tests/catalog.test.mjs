@@ -338,7 +338,7 @@ test('fresh prices are recommended first and all-stale results stay labeled as r
   assert.equal(resultBadges(staleOnly).lowest, null);
 });
 test('lowest-price comparison badge requires the same product', async () => {
-  const {sameComparedProduct}=await import('../assets/shop.mjs');
+  const {sameComparedProduct, comparisonShowsPriceWinner}=await import('../assets/shop.mjs');
   assert.equal(sameComparedProduct([
     {name:'Ray-Ban RB2140 WAYFARER', brand:'Ray-Ban', ean:'805289346944'},
     {name:'Ray-Ban Wayfarer Classic', brand:'Ray-Ban', gtin:'805289346944'}
@@ -354,6 +354,27 @@ test('lowest-price comparison badge requires the same product', async () => {
   assert.equal(sameComparedProduct([
     {name:'Same model name', brand:'A', ean:'11111111'},
     {name:'Same model name', brand:'A', ean:'22222222'}
+  ]), false);
+  const sameOffer = [
+    {name:'Ray-Ban RB2140 WAYFARER', brand:'Ray-Ban', ean:'805289346944', price:153.3},
+    {name:'Ray-Ban RB2140 WAYFARER', brand:'Ray-Ban', gtin:'805289346944', price:169}
+  ];
+  const unrelated = [
+    {name:'100% Seda De Morera Lavable Camisón Corto', brand:'SilkSilky', price:79.95},
+    {name:'REX Commuter S*2', brand:'REX', price:1900}
+  ];
+  assert.equal(comparisonShowsPriceWinner(sameOffer), true);
+  assert.equal(comparisonShowsPriceWinner(unrelated), false);
+});
+test('price winner UI is allowed only for the same compared product', async () => {
+  const {comparisonShowsPriceWinner}=await import('../assets/shop.mjs');
+  assert.equal(comparisonShowsPriceWinner([
+    {name:'REX Commuter S*2', brand:'REX', ean:'12345678', price:1900},
+    {name:'REX Commuter S*2', brand:'REX', ean:'12345678', price:1850}
+  ]), true);
+  assert.equal(comparisonShowsPriceWinner([
+    {name:'100% Seda De Morera Lavable Camisón Corto', brand:'SilkSilky', price:79.95},
+    {name:'REX Commuter S*2', brand:'REX', price:1900}
   ]), false);
 });
 test('hero image, title, price and link stay on the same product',()=>{
