@@ -195,6 +195,33 @@ export function sameComparableType(rows) {
   return types.length === 1 && types[0] !== 'other' && types[0] !== 'swim';
 }
 
+function barcodeKey(value) {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  if (digits.length < 8 || digits.length > 14) return '';
+  return digits.replace(/^0+/, '') || digits;
+}
+
+export function productBarcode(row) {
+  return barcodeKey(row?.ean) || barcodeKey(row?.gtin) || barcodeKey(row?.barcode);
+}
+
+export function normalizedModel(row) {
+  let name = normalize(row?.name || '');
+  const brand = normalize(row?.brand || '');
+  if (brand && (name === brand || name.startsWith(brand + ' '))) name = name.slice(brand.length).trim();
+  return name;
+}
+
+export function sameComparedProduct(rows) {
+  const items = (rows || []).filter(Boolean);
+  if (items.length < 2) return false;
+  const codes = items.map(productBarcode);
+  if (codes.every(Boolean)) return codes.every(code => code === codes[0]);
+  const models = items.map(normalizedModel);
+  if (models.some(model => model.split(' ').filter(Boolean).length < 2)) return false;
+  return models.every(model => model === models[0]);
+}
+
 export function euroSavings(row) {
   if (!row || typeof row.price !== 'number' || typeof row.oldPrice !== 'number' || row.oldPrice <= row.price) return 0;
   return Math.round((row.oldPrice - row.price) * 100) / 100;

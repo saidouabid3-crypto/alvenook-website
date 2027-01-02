@@ -337,6 +337,25 @@ test('fresh prices are recommended first and all-stale results stay labeled as r
   assert.equal(recommendFromMatches(staleOnly, 'discount').reason, 'recorded');
   assert.equal(resultBadges(staleOnly).lowest, null);
 });
+test('lowest-price comparison badge requires the same product', async () => {
+  const {sameComparedProduct}=await import('../assets/shop.mjs');
+  assert.equal(sameComparedProduct([
+    {name:'Ray-Ban RB2140 WAYFARER', brand:'Ray-Ban', ean:'805289346944'},
+    {name:'Ray-Ban Wayfarer Classic', brand:'Ray-Ban', gtin:'805289346944'}
+  ]), true);
+  assert.equal(sameComparedProduct([
+    {name:'OPPO Magnetic Power Bank Air 5000mAh', brand:'OPPO'},
+    {name:'OPPO Magnetic Power Bank Air 5000mAh', brand:'OPPO'}
+  ]), true);
+  assert.equal(sameComparedProduct([
+    {name:'REX Commuter S*2', brand:'REX'},
+    {name:'Ray-Ban RB2140 WAYFARER', brand:'Ray-Ban'}
+  ]), false);
+  assert.equal(sameComparedProduct([
+    {name:'Same model name', brand:'A', ean:'11111111'},
+    {name:'Same model name', brand:'A', ean:'22222222'}
+  ]), false);
+});
 test('hero image, title, price and link stay on the same product',()=>{
   const laptop={link:'https://example.com/lenovo', name:'Lenovo IdeaPad Slim 3i Gen 11 (14" Intel) Procesador Intel Core 5', image:'https://cdn.example.com/lenovo.png', price:1218.42};
   const glasses={link:'https://example.com/rayban', name:'Ray-Ban RB2140 WAYFARER', image:'https://cdn.example.com/rayban.jpg', price:153.3};

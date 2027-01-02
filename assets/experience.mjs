@@ -4,13 +4,13 @@ import {
   clearRecent, readActiveCompare, writeActiveCompare, readComparisons, saveComparison,
   renameComparison, removeComparison, readAssistant, writeAssistant, readPrefs, writePrefs,
   storageWritable
-} from './account.mjs';
+} from './account.mjs?v=20261227-98';
 import {
   COMPARE_LIMIT, assistantMatches, orderAssistantResults, recommendFromMatches, resultBadges, priceIsFresh,
   cheapestAboveBudget, typesFromRows, compareCompatibility, priceDelta, lowestComparablePrice,
   comparisonDiffers, comparisonNameType, defaultComparisonName, rowProductType, productTypeLabel, productTypeCopy, parseAmount,
-  groupRecentByDay, sameComparableType, euroSavings
-} from './shop.mjs';
+  groupRecentByDay, sameComparableType, sameComparedProduct, euroSavings
+} from './shop.mjs?v=20261227-98';
 
 const currencies = Object.freeze({es:'EUR', us:'USD'});
 function formatPrice(n, currency, language) {
@@ -459,6 +459,30 @@ export function mountExperience(ctx) {
   function liveRow(saved) {
     return currentRows().find(row => row.link === saved.link) || null;
   }
+  function displayRow(saved) {
+    const live = liveRow(saved);
+    if (!live) return saved;
+    return {
+      ...saved,
+      ...live,
+      image: live.image || saved.image,
+      ean: live.ean || saved.ean,
+      gtin: live.gtin || saved.gtin,
+      barcode: live.barcode || saved.barcode,
+      id: live.id || saved.id,
+      live: true
+    };
+  }
+  function priceStamp(row) {
+    if (!row?.feedUpdatedAt) return null;
+    const node = el('p', '', 'price-stamp');
+    node.append(document.createTextNode(t.updatedShort + ' '));
+    const bdi = document.createElement('bdi');
+    bdi.dir = 'ltr';
+    bdi.textContent = formatStamp(row.feedUpdatedAt);
+    node.append(bdi);
+    return node;
+  }
   function marketRows(list) {
     const market = ctx.getMarket();
     return list.filter(row => favoriteMarket(row) === market);
@@ -810,23 +834,22 @@ export function mountExperience(ctx) {
   }
 
   function productMedia(row) {
-    if (row.image) {
+    if (row?.image) {
       const img = document.createElement('img');
-      img.alt = row.name; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+      img.alt = row.name || ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
       const dropBroken = () => {
-        const card = img.closest('.assist-card');
-        if (card) card.hidden = true;
-        else img.replaceWith(fallbackMedia(row));
+        if (!img.isConnected) return;
+        img.replaceWith(fallbackMedia(row));
       };
       img.addEventListener('error', dropBroken, {once:true});
       img.addEventListener('load', () => { if (!img.naturalWidth) dropBroken(); }, {once:true});
       img.loading = 'eager';
       img.src = row.image;
-      window.setTimeout(() => { if (!img.naturalWidth) dropBroken(); }, 2200);
+      window.setTimeout(() => { if (img.isConnected && !img.naturalWidth) dropBroken(); }, 2200);
       markPhotoBlend(img);
       return img;
     }
-    return fallbackMedia(row);
+    return fallbackMedia(row || {});
   }
 
   function markPhotoBlend(img) {
@@ -943,6 +966,8 @@ export function mountExperience(ctx) {
     foot.append(store, compare);
     body.append(foot);
     if (priceNeedsWarning(row) && row.price) body.append(staleWarning(row));
+    const stamp = priceStamp(row);
+    if (stamp && row.price) body.append(stamp);
     card.append(body);
     return card;
   }
@@ -1027,11 +1052,12 @@ export function mountExperience(ctx) {
     bar.replaceChildren();
     if (!items.length) return;
     const slots = el('div','','compare-slots');
-    for (const row of items) {
+    for (const item of items) {
+      const row = displayRow(item);
       const slot = el('div','','compare-slot');
-      if (row.image) { const img=document.createElement('img'); img.src=row.image; img.alt=''; slot.append(img); }
+      slot.append(productMedia(row));
       const remove = el('button','×'); remove.type='button'; remove.setAttribute('aria-label', t.remove);
-      remove.addEventListener('click', () => { writeActiveCompare(storage, ctx.getMarket(), items.filter(item => item.link!==row.link)); renderBar(); syncCompareButtons(); });
+      remove.addEventListener('click', () => { writeActiveCompare(storage, ctx.getMarket(), items.filter(entry => entry.link!==item.link)); renderBar(); syncCompareButtons(); });
       slot.append(remove); slots.append(slot);
     }
     const go = el('button', fill(t.compareN, {n: items.length}), 'assist-go');
@@ -1109,10 +1135,7 @@ export function mountExperience(ctx) {
 
   function renderCompare() {
     const view = document.querySelector('[data-compare-view]');
-    const items = readActiveCompare(storage, ctx.getMarket()).map(saved => {
-      const live = liveRow(saved);
-      return live ? {...saved, ...live, live:true} : {...saved, live:false};
-    });
+    const items = readActiveCompare(storage, ctx.getMarket()).map(saved => displayRow(saved));
     view.hidden = location.hash.replace('#','') !== 'comparar';
     if (view.hidden) return;
     view.replaceChildren();
@@ -1140,6 +1163,7 @@ export function mountExperience(ctx) {
     const freshLow = lowestComparablePrice(items.filter(row => priceIsFresh(row)));
     const decisionLow = freshLow ?? low;
     const tied = items.filter(item => item.price===decisionLow).length > 1;
+    const sameProduct = sameComparedProduct(items);
     const stage = el('div','','compare-stage');
     stage.style.setProperty('--compare-cols', String(items.length));
     if (!assist.maxPrice) stage.classList.add('compare-stage-plain');
@@ -1154,7 +1178,7 @@ export function mountExperience(ctx) {
     if (items.length > 2) deck.classList.add('has-more');
     for (const row of items) {
       const card = el('article','','compare-hero');
-      const winner = !tied && row.price && row.price===decisionLow;
+      const winner = sameProduct && !tied && row.price && row.price===decisionLow;
       if (winner) card.classList.add('is-winner');
       const media = el('button','','compare-hero-photo');
       media.type = 'button';
@@ -1191,6 +1215,8 @@ export function mountExperience(ctx) {
       }
       card.append(priceRow);
       if (priceNeedsWarning(row) && row.price) card.append(staleWarning(row));
+      const stamp = priceStamp(row);
+      if (stamp && row.price) card.append(stamp);
       const history = el('div','','compare-history');
       history.hidden = true;
       history.append(el('span', t.historyTitle, 'compare-history-label'));
@@ -1494,8 +1520,7 @@ export function mountExperience(ctx) {
   }
 
   function savedCard(saved, kind) {
-    const live = liveRow(saved);
-    const row = live || saved;
+    const row = displayRow(saved);
     const card = el('article','','saved-row saved-card');
     const media = el('button','','saved-media');
     media.type = 'button';
@@ -1546,9 +1571,11 @@ export function mountExperience(ctx) {
     savedStore.dir = 'auto';
     body.append(savedStore);
     if (priceNeedsWarning(row) && row.price) body.append(staleWarning(row));
-    const changed = Boolean(live && saved.price && live.price && live.price!==saved.price);
+    const stamp = priceStamp(row);
+    if (stamp && row.price) body.append(stamp);
+    const changed = Boolean(row.live && saved.price && row.price && row.price!==saved.price);
     if (changed) {
-      const delta = priceDelta(saved.price, live.price);
+      const delta = priceDelta(saved.price, row.price);
       if (delta && delta.direction!=='same') {
         const amount = money(delta.amount);
         body.append(pricedText(fill(delta.direction==='down'?t.dropped:t.risen, {amount}), amount, 'p', delta.direction==='down'?'fav-drop':'saved-meta'));
@@ -1640,8 +1667,7 @@ export function mountExperience(ctx) {
   }
 
   function recentCard(saved) {
-    const live = liveRow(saved);
-    const row = live || saved;
+    const row = displayRow(saved);
     const card = el('article','','recent-card');
     const media = el('button','','recent-thumb');
     media.type = 'button';
@@ -1656,6 +1682,8 @@ export function mountExperience(ctx) {
     recentStore.dir = 'auto';
     info.append(name, recentStore);
     if (priceNeedsWarning(row) && row.price) info.append(staleWarning(row));
+    const stamp = priceStamp(row);
+    if (stamp && row.price) info.append(stamp);
     card.append(media, info);
     return card;
   }
@@ -1667,7 +1695,7 @@ export function mountExperience(ctx) {
     const thumbs = el('div','','saved-compare-thumbs thumb-stack');
     for (const item of entry.items || []) {
       const thumb = el('span','','saved-compare-thumb st-item');
-      thumb.append(productMedia(item));
+      thumb.append(productMedia(displayRow(item)));
       thumbs.append(thumb);
     }
     const info = el('div','','saved-cmp-info');
@@ -1828,9 +1856,44 @@ export function mountExperience(ctx) {
     catalog = {rows: event.detail.rows || [], partial: event.detail.partial, failed: event.detail.failed, loading: event.detail.loading};
     renderAssist(); renderBar(); syncCompareButtons();
     if (!document.querySelector('[data-account-page]')?.hidden) renderAccount();
+    if (location.hash.replace('#','') === 'comparar') renderCompare();
   });
   document.addEventListener('alvenook:notice', event => { if (event.detail?.kind==='fav-limit') announce(t.favLimit); });
   window.addEventListener('hashchange', route);
   window.addEventListener('storage', () => { renderBar(); renderAccount(); });
   renderAssist(); renderBar(); route();
+  observeDealReveals();
+}
+
+function observeDealReveals() {
+  if (typeof document === 'undefined' || typeof IntersectionObserver !== 'function') return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  document.documentElement.classList.add('reveal-ready');
+  const seen = new WeakSet();
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('is-revealed');
+      observer.unobserve(entry.target);
+    }
+  }, {rootMargin: '0px 0px -8% 0px', threshold: 0.08});
+  const reveal = node => {
+    node.classList.add('is-revealed');
+    observer.unobserve(node);
+  };
+  const watch = () => {
+    for (const node of document.querySelectorAll('.store-pick, .catalog-card, .assist-card, .promo-banner')) {
+      if (seen.has(node) || node.classList.contains('is-revealed')) continue;
+      seen.add(node);
+      const box = node.getBoundingClientRect();
+      if (box.bottom > 0 && box.top < window.innerHeight) reveal(node);
+      else observer.observe(node);
+    }
+  };
+  watch();
+  const root = document.querySelector('main') || document.body;
+  new MutationObserver(watch).observe(root, {childList: true, subtree: true});
+  window.setTimeout(() => {
+    for (const node of document.querySelectorAll('.store-pick, .catalog-card, .assist-card, .promo-banner')) reveal(node);
+  }, 1400);
 }

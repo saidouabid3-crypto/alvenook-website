@@ -2070,6 +2070,159 @@ body.has-compare-bar .home-promos {
   direction: rtl;
 }
 
+.compare-bar .compare-slot {
+  position: relative;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f4f7f5;
+}
+
+.compare-bar .compare-slot img,
+.compare-bar .compare-slot .assist-fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 3px;
+  object-fit: contain;
+  object-position: center;
+}
+
+.compare-bar .compare-slot .assist-fallback {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.compare-bar .compare-slot .fallback-store { display: none; }
+
+.compare-hero .assist-price-row,
+.compare-hero .catalog-price,
+.compare-hero .catalog-price bdi,
+.compare-line-value,
+.compare-line-value bdi {
+  max-width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-hero .assist-price-row {
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+
+.compare-hero .catalog-price,
+.compare-hero .catalog-price bdi {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+
+.compare-hero .catalog-price {
+  font-size: clamp(1.05rem, 1.6vw, 1.45rem);
+  line-height: 1.2;
+}
+
+.compare-line-value {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.price-stamp {
+  margin: 0.1rem 0 0;
+  color: #5c6b66;
+  font-size: 0.68rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.price-stamp bdi {
+  unicode-bidi: isolate;
+  direction: ltr;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 799px) {
+  .compare-bar .compare-slot {
+    flex-basis: 36px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .compare-hero .catalog-price {
+    font-size: clamp(0.92rem, 3.8vw, 1.12rem);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .store-pick,
+  .marketplace-home .catalog-card,
+  .assist-card,
+  .promo-banner {
+    transition: transform 160ms ease, box-shadow 160ms ease;
+  }
+
+  .store-pick:hover,
+  .store-pick:focus-within,
+  .marketplace-home .catalog-card:hover,
+  .marketplace-home .catalog-card:focus-within,
+  .assist-card:hover,
+  .assist-card:focus-within,
+  .promo-banner:hover,
+  .promo-banner:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(15, 40, 34, 0.08);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.reveal-ready .store-pick:not(.is-revealed),
+  html.reveal-ready .catalog-card:not(.is-revealed),
+  html.reveal-ready .assist-card:not(.is-revealed),
+  html.reveal-ready .promo-banner:not(.is-revealed) {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  html.reveal-ready .store-pick.is-revealed,
+  html.reveal-ready .catalog-card.is-revealed,
+  html.reveal-ready .assist-card.is-revealed,
+  html.reveal-ready .promo-banner.is-revealed {
+    opacity: 1;
+    transform: none;
+    transition: opacity 220ms ease, transform 220ms ease, box-shadow 160ms ease;
+  }
+
+  body.has-compare-bar .compare-bar {
+    animation: compare-tray-up 220ms ease;
+  }
+}
+
+@keyframes compare-tray-up {
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.reveal-ready .store-pick,
+  html.reveal-ready .catalog-card,
+  html.reveal-ready .assist-card,
+  html.reveal-ready .promo-banner,
+  .store-pick,
+  .marketplace-home .catalog-card,
+  .assist-card,
+  .promo-banner,
+  body.has-compare-bar .compare-bar {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+}
+
 .account-page .saved-cmp-actions {
   flex-wrap: wrap;
   justify-content: flex-end;

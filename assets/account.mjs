@@ -300,6 +300,13 @@ export function cleanFavorite(row) {
   if (typeof row.feedUpdatedAt === 'string' && Number.isFinite(Date.parse(row.feedUpdatedAt))) item.feedUpdatedAt = row.feedUpdatedAt;
   if (typeof row.inStock === 'boolean') item.inStock = row.inStock;
   if (row.approx === true) item.approx = true;
+  if (typeof row.id === 'string' && row.id.trim()) item.id = row.id.trim().slice(0, 120);
+  const ean = String(row.ean || '').replace(/\D/g, '');
+  const gtin = String(row.gtin || '').replace(/\D/g, '');
+  const barcode = String(row.barcode || '').replace(/\D/g, '');
+  if (ean.length >= 8 && ean.length <= 14) item.ean = ean;
+  if (gtin.length >= 8 && gtin.length <= 14) item.gtin = gtin;
+  if (barcode.length >= 8 && barcode.length <= 14) item.barcode = barcode;
   return item;
 }
 

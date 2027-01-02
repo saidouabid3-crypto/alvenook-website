@@ -1,7 +1,7 @@
-import {featuredPartnerAds, sidebarPartnerAd, partnerCopy, partnerLabel, isSafePartnerAd} from './partners.mjs';
-import {readAccount, writeAccount, clearAccount, clearLocalData, accountInitials, readFavorites, toggleFavorite, toggleFavoriteState, removeFavorite, isFavorite, browserStorage, createAccountStore, setFavoriteWatch, recordRecent, favoriteMarket} from './account.mjs';
-import {inferProductType} from './shop.mjs';
-import {mountExperience} from './experience.mjs';
+import {featuredPartnerAds, sidebarPartnerAd, partnerCopy, partnerLabel, isSafePartnerAd} from './partners.mjs?v=20261227-98';
+import {readAccount, writeAccount, clearAccount, clearLocalData, accountInitials, readFavorites, toggleFavorite, toggleFavoriteState, removeFavorite, isFavorite, browserStorage, createAccountStore, setFavoriteWatch, recordRecent, favoriteMarket} from './account.mjs?v=20261227-98';
+import {inferProductType} from './shop.mjs?v=20261227-98';
+import {mountExperience} from './experience.mjs?v=20261227-98';
 const storage = typeof document !== 'undefined' ? browserStorage() : null;
 const accountStore = storage ? createAccountStore(storage) : null;
 const livePrices = new Map();
@@ -422,7 +422,7 @@ async function loadCatalogIndex(market, signal) {
   if (!Object.hasOwn(currencies,market)) return null;
   if (indexMemory.has(market)) return indexMemory.get(market);
   const url=new URL('./catalog-index/'+market+'.json', import.meta.url);
-  url.searchParams.set('v', '20261227-97');
+  url.searchParams.set('v', '20261227-98');
   let data=null;
   try {
     const response=await fetch(url,{signal,credentials:'omit',cache:'no-cache'});
@@ -564,6 +564,18 @@ function mount() {
     ? {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:false}
     : {dateStyle:'short', timeStyle:'short'});
   const clock={format(date){ return clockFormat.format(date).replace(/[\u200e\u200f\u061c]/g,''); }};
+  const updatedShort=language==='en'?'Updated':language==='fr'?'Mis à jour':language==='ar'?'آخر تحديث':'Actualizado';
+  function priceStamp(row) {
+    if(!row?.feedUpdatedAt) return null;
+    const node=document.createElement('p');
+    node.className='price-stamp';
+    node.append(document.createTextNode(updatedShort+' '));
+    const when=document.createElement('bdi');
+    when.dir='ltr';
+    when.textContent=clock.format(new Date(row.feedUpdatedAt));
+    node.append(when);
+    return node;
+  }
   const params = new URLSearchParams(location.search);
   if (Object.hasOwn(currencies,params.get('market'))) market.value=params.get('market');
   input.value=(params.get('q')||'').slice(0,100);
@@ -891,6 +903,7 @@ function mount() {
       photo.addEventListener('click',()=>openProductSheet(row));
       const price=el('p',formatPrice(row.price,currencies[market.value],language),'store-pick-price');
       price.dir='ltr';
+      const stamp=priceStamp(row);
       const name=el('button',row.name,'store-pick-name');
       name.type='button';
       name.dir='auto';
@@ -903,7 +916,9 @@ function mount() {
       visit.target='_blank';
       visit.rel='sponsored nofollow noopener noreferrer';
       visit.textContent=t[3];
-      item.append(photo, price, name, store, visit);
+      item.append(photo, price);
+      if (stamp) item.append(stamp);
+      item.append(name, store, visit);
       return item;
     };
     const lead=picks.slice(0, 4);
@@ -937,8 +952,11 @@ function mount() {
         price.dir='ltr';
         price.textContent=formatPrice(item.price, currencies[market.value], language);
         meta.append(storeName, document.createTextNode(' · '), price);
+        const stamp=priceStamp(item);
         const cta=el('span', promoCopy.store, 'promo-cta');
-        copy.append(title, meta, cta);
+        copy.append(title, meta);
+        if (stamp) copy.append(stamp);
+        copy.append(cta);
         const media=el('div','','promo-media');
         const photo=storefrontPhoto(item);
         if(/biombo divisor de ambientes 6 paneles/i.test(item.name||'')) photo.src=new URL('./promo/promo-biombo.jpg', import.meta.url).href;
@@ -1329,7 +1347,7 @@ function mount() {
       img.alt=row.name;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.src=row.image;
       img.addEventListener('error',()=>{
         failedImages.add(row.image);
-        card.hidden=true;
+        media.replaceWith(art);
       },{once:true});
       media.append(img);
       media.addEventListener('click',()=>openProductSheet(row));
@@ -1346,6 +1364,8 @@ function mount() {
         priceRow.append(old);
       }
       body.append(priceRow);
+      const stamp=priceStamp(row);
+      if (stamp) body.append(stamp);
     } else body.append(el('p',t[4],'catalog-store'));
     body.append(name, store);
     const actions=document.createElement('div');
